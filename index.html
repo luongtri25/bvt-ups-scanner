@@ -1025,7 +1025,7 @@
         </div>
         <div class="hospital-titles">
           <div class="hospital-name">Bệnh Viện Đa Khoa Tỉnh Khánh Hòa</div>
-          <div class="hospital-sub">Trung Tâm CNTT • Quản Lý Quét Mã Serial UPS Thực Địa</div>
+          <div class="hospital-sub">Trung Tâm CNTT • Quản Lý Quét Mã Serial UPS Thực Địa • v5.2 ZXing C++</div>
         </div>
       </div>
       <div class="header-pills">
@@ -2460,12 +2460,32 @@
             }
           }
 
-          // Pass 1D: High-res 2000px + strong 1D unsharp (catches 90deg rotated / tiny dense labels)
+          // Pass 1D: Center-Zoom crops (preserves full 12MP native detail when label is small 20-35% of frame!)
+          const centerCrops = [
+            { name: 'Center70', rx: 0.15, ry: 0.27, rw: 0.70, rh: 0.46, tw: 1800 },
+            { name: 'Center56', rx: 0.22, ry: 0.34, rw: 0.56, rh: 0.34, tw: 1700 }
+          ];
+          for (const cc of centerCrops) {
+            const reg = drawRegionWithPadding(srcImg, origW * cc.rx, origH * cc.ry, origW * cc.rw, origH * cc.rh, cc.tw, 56);
+            hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(reg.idata, opts));
+            if (hit) {
+              console.log('Tier 1D (ZXingWASM ' + cc.name + ') decoded:', hit.text, hit.format);
+              return hit.text;
+            }
+            const regEnh = stretchAndSharpenImageData(reg.idata, 1.7);
+            hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(regEnh, opts));
+            if (hit) {
+              console.log('Tier 1D (ZXingWASM ' + cc.name + ' Enhanced) decoded:', hit.text, hit.format);
+              return hit.text;
+            }
+          }
+
+          // Pass 1E: High-res 2000px + strong 1D unsharp (catches 90deg rotated / tiny dense labels)
           const hi = drawRegionWithPadding(srcImg, 0, 0, origW, origH, 2000, 60);
           const hiEnh = stretchAndSharpenImageData(hi.idata, 2.1);
           hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(hiEnh, opts));
           if (hit) {
-            console.log('Tier 1D (ZXingWASM High-Res Sharp) decoded:', hit.text, hit.format);
+            console.log('Tier 1E (ZXingWASM High-Res Sharp) decoded:', hit.text, hit.format);
             return hit.text;
           }
         } catch (zxErr) {
@@ -2529,22 +2549,23 @@
       }
 
       // -----------------------------------------------------------------------
-      // TIER 4: Optical Character Recognition (OCR) via Tesseract.js v5
-      // Đọc trực tiếp chữ in số trên tem khi mã vạch bị trầy xước/rách
+      // TIER 4: Smart Anchor Auto-Zoom (SANTAK) + Tesseract.js OCR v5
+      // Tự định vị tem SANTAK (kể cả khi chụp xa / lệch góc) -> Zoom cận vạch & dòng chữ
       // -----------------------------------------------------------------------
       if (typeof Tesseract !== 'undefined') {
         try {
-          showToast('Đang nhận diện ký tự chữ số in trên tem (OCR)...');
+          showToast('Đang định vị tem & đọc chữ số in (OCR)...');
           const worker = await getCachedOcrWorker();
           if (worker) {
             const ocrCanvas = createDownscaledCanvas(srcImg, 1280);
+            const ocrScale = ocrCanvas.width / origW;
             const ocrCtx = ocrCanvas.getContext('2d', { willReadFrequently: true });
             const ocrData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
-            // Adaptive stretch WITHOUT harsh thresholding so thin text stays crisp
             const cleanGray = stretchAndSharpenImageData(ocrData, 0.8);
             ocrCtx.putImageData(cleanGray, 0, 0);
 
-            for (const psm of ['11', '6']) {
+            let anchorWord = null;
+            for (const psm of ['6', '11']) {
               try {
                 await worker.setParameters({ tessedit_pageseg_mode: psm });
               } catch (e) {}
@@ -2555,6 +2576,59 @@
               if (normalized) {
                 console.log('OCR normalized serial extracted:', normalized);
                 return normalized;
+              }
+              if (!anchorWord && ret && ret.data && Array.isArray(ret.data.words)) {
+                anchorWord = ret.data.words.find(w => /SANTAK|ANTAK|SANT/i.test((w.text || '').trim()) && w.bbox);
+              }
+            }
+
+            // Smart Anchor Follow-up: found "SANTAK" -> laser-zoom right below it at full native resolution!
+            if (anchorWord && anchorWord.bbox) {
+              const bx0 = anchorWord.bbox.x0 / ocrScale;
+              const by0 = anchorWord.bbox.y0 / ocrScale;
+              const bx1 = anchorWord.bbox.x1 / ocrScale;
+              const by1 = anchorWord.bbox.y1 / ocrScale;
+              const bw = Math.max(20, bx1 - bx0);
+              const bh = Math.max(8, by1 - by0);
+
+              // 4A. Retry ZXingWASM on the exact native-res barcode strip right beneath SANTAK!
+              if (wasmOk && typeof ZXingWASM !== 'undefined') {
+                const bsx = Math.max(0, bx0 - bw * 0.55);
+                const bsy = Math.max(0, by1 - bh * 0.15);
+                const bsw = Math.min(origW - bsx, bw * 2.4);
+                const bsh = Math.min(origH - bsy, bh * 2.1);
+                if (bsw > 30 && bsh > 8) {
+                  const barReg = drawRegionWithPadding(srcImg, bsx, bsy, bsw, bsh, Math.min(1800, Math.max(1200, bsw * 2)), 64);
+                  const barEnh = stretchAndSharpenImageData(barReg.idata, 1.6);
+                  const optsBar = { tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, formats: ZXING_PHOTO_FORMATS, maxNumberOfSymbols: 2 };
+                  let hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(barReg.idata, optsBar))
+                         || pickBestBarcodeHit(await ZXingWASM.readBarcodes(barEnh, optsBar));
+                  if (hit) {
+                    console.log('Tier 4A (SANTAK-Anchor Native Barcode) decoded:', hit.text, hit.format);
+                    return hit.text;
+                  }
+                }
+              }
+
+              // 4B. OCR directly on the zoomed serial text line beneath the barcode (clean local contrast!)
+              const tsx = Math.max(0, bx0 - bw * 0.50);
+              const tsy = Math.max(0, by1 + bh * 0.85);
+              const tsw = Math.min(origW - tsx, bw * 2.3);
+              const tsh = Math.min(origH - tsy, bh * 2.4);
+              if (tsw > 30 && tsh > 8) {
+                const txtReg = drawRegionWithPadding(srcImg, tsx, tsy, tsw, tsh, Math.min(1200, Math.max(850, tsw * 3)), 28);
+                const txtCtx = txtReg.canvas.getContext('2d', { willReadFrequently: true });
+                const txtEnh = stretchAndSharpenImageData(txtReg.idata, 0.9);
+                txtCtx.putImageData(txtEnh, 0, 0);
+                try { await worker.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
+                const rSub = await worker.recognize(txtReg.canvas);
+                const subText = (rSub && rSub.data && rSub.data.text) ? rSub.data.text : '';
+                console.log('OCR Anchor-Zoom text:', subText);
+                const normSub = normalizeOcrSerial(subText);
+                if (normSub) {
+                  console.log('Tier 4B (SANTAK-Anchor OCR) extracted:', normSub);
+                  return normSub;
+                }
               }
             }
           }
