@@ -1059,20 +1059,20 @@
       }
       .action-buttons {
         display: grid;
-        grid-template-columns: 1fr 1.28fr 0.95fr;
-        gap: 6px;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
         width: 100%;
       }
       .action-buttons .btn {
-        padding: 8px 6px;
-        font-size: 11.5px;
-        gap: 4px;
+        padding: 9px 10px;
+        font-size: 13px;
+        gap: 6px;
         min-width: 0;
         width: 100%;
       }
       .action-buttons .btn .svg-icon {
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
       }
       .card-details {
         grid-template-columns: 1fr;
@@ -1110,13 +1110,13 @@
         </div>
       </div>
       <div class="header-pills">
-        <button class="status-pill" id="btn-sync-cloud" onclick="syncWithGoogleSheets(true)" title="Bấm để đồng bộ 2 chiều với Google Sheets" style="cursor: pointer; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); font-family: inherit;">
+        <button class="status-pill" id="btn-sync-cloud" onclick="syncFromAsset()" title="Đồng bộ trọn gói Asset ↔ Google Sheet ↔ Ứng dụng" style="cursor: pointer; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); font-family: inherit;">
           <svg class="svg-icon svg-icon-sm" id="sync-status-icon" viewBox="0 0 24 24">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-          <span id="sync-status-text">Đồng bộ Sheet</span>
+          <span id="sync-status-text">Đồng bộ</span>
         </button>
       </div>
     </div>
@@ -1194,10 +1194,6 @@
           <button class="btn btn-primary" onclick="openAddModal()">
             <svg class="svg-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Thêm Máy
-          </button>
-          <button class="btn btn-outline" id="btn-sync-asset" onclick="syncFromAsset()" title="Kéo danh sách máy tính mới nhất từ hệ thống asset.eheal.vn vào Sheet & App" style="color: #005293; border-color: #93C5FD; background: #EFF6FF;">
-            <svg class="svg-icon" id="asset-sync-icon" viewBox="0 0 24 24"><path d="M8 17l4 4 4-4"/><path d="M12 12v9"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
-            <span id="asset-sync-text">Đồng bộ Asset</span>
           </button>
           <a class="btn btn-outline" id="btn-open-sheet" href="https://docs.google.com/spreadsheets/d/13jw6r5NInZYoEDUbfOL0345JiF0oDZT2dk7vxBNHiWk/edit" target="_blank" rel="noopener noreferrer" title="Mở bảng Google Sheet quản lý dữ liệu UPS" style="text-decoration: none; color: #047857; border-color: #A7F3D0; background: #ECFDF5;">
             <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
@@ -1412,14 +1408,20 @@
       const btn = document.getElementById('btn-sync-cloud');
       const icon = document.getElementById('sync-status-icon');
       if (el) {
-        el.textContent = text;
+        el.textContent = text === 'Đồng bộ Sheet' ? 'Đồng bộ' : text;
       }
       if (btn) {
         btn.disabled = !!isBusy;
         btn.style.opacity = isBusy ? '0.8' : '1';
       }
       if (icon) {
-        icon.style.animation = isBusy ? 'spinSync 0.9s linear infinite' : '';
+        if (isBusy) {
+          icon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
+          icon.style.animation = 'spinSync 0.85s linear infinite';
+        } else {
+          icon.innerHTML = '<polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>';
+          icon.style.animation = '';
+        }
       }
     }
 
@@ -1607,27 +1609,14 @@
       }
     }
 
-    // Sync latest computer list from asset.eheal.vn via Google Apps Script bridge
+    // Unified full sync: Asset -> Google Sheet -> App
     function setAssetSyncBusy(isBusy) {
-      const btn = document.getElementById('btn-sync-asset');
-      const txt = document.getElementById('asset-sync-text');
-      const icon = document.getElementById('asset-sync-icon');
-      if (btn) btn.disabled = !!isBusy;
-      if (txt) txt.textContent = isBusy ? 'Đang kéo Asset...' : 'Đồng bộ Asset';
-      if (icon) {
-        if (isBusy) {
-          icon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
-          icon.style.animation = 'spinSync 0.85s linear infinite';
-        } else {
-          icon.innerHTML = '<path d="M8 17l4 4 4-4"/><path d="M12 12v9"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/>';
-          icon.style.animation = '';
-        }
-      }
+      setSyncStatus(isBusy ? 'Đang đồng bộ...' : 'Đồng bộ', isBusy);
     }
 
     async function syncFromAsset() {
       setAssetSyncBusy(true);
-      showToast('Đang lấy danh sách máy mới nhất từ hệ thống Asset...');
+      showToast('Đang đồng bộ từ Asset & Google Sheet...');
 
       function applyAssetSyncResponse(data) {
         if (!data || !data.ok) {
