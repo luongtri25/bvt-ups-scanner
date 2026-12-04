@@ -704,6 +704,26 @@
       color: var(--emerald-text);
     }
 
+    .btn-del-machine {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .btn-del-machine:hover {
+      color: var(--red-clinical);
+      background: var(--red-soft);
+      border-color: var(--red-border);
+    }
+
     /* ==========================================================================
        CAMERA SCANNER MODAL (CLINICAL RETICLE)
        ========================================================================== */
@@ -1958,7 +1978,12 @@
                 ${m.MaTaiSan ? `<span class="badge badge-asset">${m.MaTaiSan}</span>` : ''}
                 ${m.isCustom ? '<span class="badge" style="background:#FEF3C7;color:#92400E;">Thực địa</span>' : ''}
               </div>
-              <div>${statusBadge}</div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                ${statusBadge}
+                <button type="button" class="btn-del-machine" onclick="deleteMachine('${m.id}')" title="Xóa máy này khỏi danh sách &amp; Google Sheet" aria-label="Xóa máy">
+                  <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>
             </div>
 
             <div class="card-details">
@@ -2188,6 +2213,52 @@
         showToast(`Đã xóa mã UPS của ${m.Hostname}`);
         syncUpsToCloud(m.Hostname, '', m.MaTaiSan, m.TenKhoa, m.TenNhanVien);
       }
+    }
+
+    async function deleteMachineFromCloud(hostname, assetCode) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(() => showToast('Đã xóa máy khỏi Google Sheet!'))
+          .withFailureHandler(() => showToast('Đã xóa trên máy (chưa đồng bộ Sheet)', 'warn'))
+          .serverDeleteMachine(hostname, assetCode || '');
+        return;
+      }
+      const payload = JSON.stringify({ action: 'delete_machine', hostname: hostname, assetCode: assetCode || '' });
+      try {
+        await fetch(SCRIPT_URL, { method: 'POST', mode: 'cors', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload });
+      } catch (e) {
+        try {
+          await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload });
+        } catch (e2) {}
+      }
+    }
+
+    function deleteMachine(machineId) {
+      const idx = state.machines.findIndex(x => x.id === machineId);
+      if (idx === -1) return;
+      const m = state.machines[idx];
+      const name = m.Hostname || m.MaTaiSan || 'máy này';
+      const assetInfo = m.MaTaiSan ? ` (${m.MaTaiSan})` : ' (Máy thực địa)';
+      let msg = `Bạn có chắc chắn muốn XÓA MÁY "${name}"${assetInfo} khỏi danh sách và Google Sheet không?`;
+      if (m.UPS && m.UPS.trim()) {
+        msg += `\n\n⚠️ Mã UPS "${m.UPS}" sẽ được giải phóng để dùng cho máy khác.`;
+      }
+      if (!confirm(msg)) return;
+
+      state.machines.splice(idx, 1);
+      try {
+        const removedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY + '_REMOVED') || '[]'));
+        if (m.id) removedIds.add(m.id);
+        if (m.MaTaiSan) removedIds.add(String(m.MaTaiSan).trim().toUpperCase());
+        localStorage.setItem(STORAGE_KEY + '_REMOVED', JSON.stringify(Array.from(removedIds)));
+      } catch (e) {}
+
+      saveAppState();
+      initDepartments();
+      updateKPIs();
+      renderMachineList();
+      showToast(`Đã xóa máy ${name}`);
+      deleteMachineFromCloud(m.Hostname, m.MaTaiSan);
     }
 
     function editUpsPrompt(machineId) {
