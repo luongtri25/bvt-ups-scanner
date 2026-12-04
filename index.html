@@ -2092,7 +2092,7 @@
       if (!m) return;
       if (confirm(`Bạn có chắc muốn xóa mã UPS của máy ${m.Hostname}?`)) {
         m.UPS = '';
-        m.updatedAt = new Date().toISOString();
+        m.updatedAt = '';
         saveAppState();
         updateKPIs();
         renderMachineList();
