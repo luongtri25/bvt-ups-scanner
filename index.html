@@ -1432,8 +1432,8 @@
       document.head.appendChild(st);
     })();
 
-    // Update single machine UPS to Cloud (Google Sheets)
-    async function syncUpsToCloud(hostname, ups) {
+    // Update single machine UPS to Cloud (Google Sheets) — matched by MaTaiSan first!
+    async function syncUpsToCloud(hostname, ups, assetCode, dept, user) {
       setSyncStatus('Đang đồng bộ...', true);
 
       // Method A: Native Google Apps Script execution inside Web App iframe
@@ -1441,21 +1441,28 @@
         google.script.run
           .withSuccessHandler(function(res) {
             console.log('GAS sync response:', res);
-            setSyncStatus('Đồng bộ Sheet', false);
+            setSyncStatus('Đồng bộ', false);
             showToast('Đồng bộ Sheet thành công!');
           })
           .withFailureHandler(function(err) {
             console.warn('GAS sync error:', err);
-            setSyncStatus('Đồng bộ Sheet', false);
+            setSyncStatus('Đồng bộ', false);
             showToast('Chưa đồng bộ được Sheet — đã lưu Offline trên máy');
           })
-          .serverUpdateUps(hostname, ups);
+          .serverUpdateUps(hostname, ups, assetCode || '', dept || '', user || '');
         return;
       }
 
       // Method B: HTTP POST to Google Apps Script Web App (Simple Request text/plain to avoid CORS preflight OPTIONS)
+      const payload = JSON.stringify({
+        action: 'update_ups',
+        hostname: hostname,
+        ups: ups,
+        assetCode: assetCode || '',
+        dept: dept || '',
+        user: user || ''
+      });
       try {
-        const payload = JSON.stringify({ action: 'update_ups', hostname: hostname, ups: ups });
         await fetch(SCRIPT_URL, {
           method: 'POST',
           mode: 'cors',
@@ -1463,12 +1470,11 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payload
         });
-        setSyncStatus('Đồng bộ Sheet', false);
+        setSyncStatus('Đồng bộ', false);
         showToast('Đồng bộ Sheet thành công!');
       } catch (err) {
         console.warn('Direct CORS POST failed, trying no-cors fallback:', err);
         try {
-          const payload = JSON.stringify({ action: 'update_ups', hostname: hostname, ups: ups });
           await fetch(SCRIPT_URL, {
             method: 'POST',
             mode: 'no-cors',
@@ -1476,11 +1482,11 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: payload
           });
-          setSyncStatus('Đồng bộ Sheet', false);
+          setSyncStatus('Đồng bộ', false);
           showToast('Đồng bộ Sheet thành công!');
         } catch (e2) {
           console.warn('Cloud sync error:', e2);
-          setSyncStatus('Đồng bộ Sheet', false);
+          setSyncStatus('Đồng bộ', false);
           showToast('Không có mạng — đã lưu Offline trên máy');
         }
       }
@@ -2085,7 +2091,7 @@
       updateKPIs();
       renderMachineList();
       showToast(`Đã gán UPS: ${upsCode} cho ${m.Hostname}`);
-      syncUpsToCloud(m.Hostname, upsCode);
+      syncUpsToCloud(m.Hostname, upsCode, m.MaTaiSan, m.TenKhoa, m.TenNhanVien);
     }
 
     function clearUps(machineId) {
@@ -2098,7 +2104,7 @@
         updateKPIs();
         renderMachineList();
         showToast(`Đã xóa mã UPS của ${m.Hostname}`);
-        syncUpsToCloud(m.Hostname, '');
+        syncUpsToCloud(m.Hostname, '', m.MaTaiSan, m.TenKhoa, m.TenNhanVien);
       }
     }
 
@@ -3122,9 +3128,7 @@
       closeAddModal();
       playBeepTone();
       showToast(`Đã thêm máy mới: ${host} (${dept})`);
-      if (ups) {
-        syncUpsToCloud(host, ups);
-      }
+      syncUpsToCloud(host, ups, '', dept, user);
     }
 
     // =========================================================================
