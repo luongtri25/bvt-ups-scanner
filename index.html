@@ -263,7 +263,17 @@
       flex-direction: column;
       position: relative;
       overflow: hidden;
-      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background-color 0.15s;
+    }
+    .kpi-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .kpi-card:active {
+      transform: scale(0.97);
     }
     .kpi-card::before {
       content: '';
@@ -277,6 +287,111 @@
     .kpi-card.kpi-done::before { background: var(--emerald-clinical); }
     .kpi-card.kpi-pending::before { background: var(--amber-clinical); }
     .kpi-card.kpi-dept::before { background: var(--teal-clinical); }
+
+    .kpi-card.kpi-active {
+      border-color: var(--navy-deep);
+      background: #F0F6FC;
+      box-shadow: 0 0 0 2px rgba(11, 56, 102, 0.16);
+    }
+    .kpi-card.kpi-done.kpi-active {
+      border-color: var(--emerald-clinical);
+      background: #ECFDF5;
+      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+    }
+    .kpi-card.kpi-pending.kpi-active {
+      border-color: var(--amber-clinical);
+      background: #FFFBEB;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.18);
+    }
+    .kpi-card.kpi-dept.kpi-active {
+      border-color: var(--teal-clinical);
+      background: #F0FDFA;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
+    }
+
+    /* Department Picker Modal */
+    .dept-picker-search {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+    }
+    .dept-picker-search:focus {
+      border-color: var(--teal-clinical);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+    .dept-picker-list {
+      max-height: 56vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+    .dept-picker-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .dept-picker-item:hover {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+    .dept-picker-item.active {
+      background: #F0FDFA;
+      border-color: var(--teal-clinical);
+      box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.2);
+    }
+    .dept-picker-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .dept-picker-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .dept-picker-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dept-picker-badge.badge-complete {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+    }
+    .dept-picker-badge.badge-partial {
+      background: #FFFBEB;
+      color: #B45309;
+      border: 1px solid #FDE68A;
+    }
+    .dept-picker-badge.badge-zero {
+      background: #F1F5F9;
+      color: #475569;
+      border: 1px solid #E2E8F0;
+    }
 
     .kpi-header {
       display: flex;
@@ -1146,7 +1261,7 @@
 
     <!-- KPI Strip -->
     <div class="kpi-strip">
-      <div class="kpi-card">
+      <div class="kpi-card" id="kpi-card-u5" role="button" tabindex="0" onclick="filterByKpi('u5')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByKpi('u5')" title="Hiển thị tất cả máy Ultra 5">
         <div class="kpi-header">
           <span>Ultra 5</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
@@ -1155,7 +1270,7 @@
         <div class="kpi-subtext">Chip Intel Core Ultra 5 225</div>
       </div>
 
-      <div class="kpi-card kpi-done">
+      <div class="kpi-card kpi-done" id="kpi-card-done" role="button" tabindex="0" onclick="filterByKpi('done')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByKpi('done')" title="Lọc các máy Ultra 5 đã có mã UPS">
         <div class="kpi-header">
           <span>Đã có UPS</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -1164,7 +1279,7 @@
         <div class="kpi-subtext" id="kpi-done-sub">Đạt 0% tiến độ</div>
       </div>
 
-      <div class="kpi-card kpi-pending">
+      <div class="kpi-card kpi-pending" id="kpi-card-pending" role="button" tabindex="0" onclick="filterByKpi('pending')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByKpi('pending')" title="Lọc các máy Ultra 5 chưa có UPS (chờ quét)">
         <div class="kpi-header">
           <span>Chờ quét</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1173,7 +1288,7 @@
         <div class="kpi-subtext">Cần hoàn tất thực địa</div>
       </div>
 
-      <div class="kpi-card kpi-dept">
+      <div class="kpi-card kpi-dept" id="kpi-card-dept" role="button" tabindex="0" onclick="openDeptPickerModal()" onkeydown="if(event.key==='Enter'||event.key===' ')openDeptPickerModal()" title="Chọn Khoa / Phòng để lọc danh sách máy">
         <div class="kpi-header">
           <span>Khoa / Phòng</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
@@ -1344,6 +1459,25 @@
           <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
           Lưu Máy Mới
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       DEPARTMENT PICKER MODAL (LỌC NHANH KHOA / PHÒNG)
+       ========================================================================== -->
+  <div id="modal-dept-picker" class="modal-backdrop" onclick="if(event.target===this)closeDeptPickerModal()">
+    <div class="form-modal-card" style="max-width: 460px;">
+      <div class="form-modal-header" style="background: var(--teal-clinical);">
+        <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+          Lọc theo Khoa / Phòng (Máy Ultra 5)
+        </div>
+        <button style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;" onclick="closeDeptPickerModal()">✕</button>
+      </div>
+      <div class="form-modal-body" style="padding: 14px;">
+        <input type="text" id="dept-picker-search" class="dept-picker-search" placeholder="Tìm nhanh tên Khoa / Phòng..." oninput="renderDeptPickerList()">
+        <div class="dept-picker-list" id="dept-picker-list"></div>
       </div>
     </div>
   </div>
@@ -1899,14 +2033,165 @@
       const doneU5 = u5List.filter(m => m.UPS && m.UPS.trim()).length;
       const pendingU5 = totalU5 - doneU5;
       const pct = totalU5 > 0 ? Math.round((doneU5 / totalU5) * 100) : 0;
+      const u5DeptSet = new Set(u5List.map(m => String(m.TenKhoa || '').trim()).filter(Boolean));
 
       document.getElementById('kpi-total-u5').textContent = totalU5;
       document.getElementById('kpi-done-u5').textContent = doneU5;
       document.getElementById('kpi-done-sub').textContent = `Đạt ${pct}% tiến độ`;
       document.getElementById('kpi-pending-u5').textContent = pendingU5;
+      const deptCountEl = document.getElementById('kpi-dept-count');
+      if (deptCountEl) deptCountEl.textContent = u5DeptSet.size;
 
       document.getElementById('badge-u5-count').textContent = totalU5;
       document.getElementById('badge-all-count').textContent = state.machines.length;
+    }
+
+    // Sync active highlight on the 4 KPI cards with current filters
+    function updateKpiActiveState() {
+      const elU5 = document.getElementById('kpi-card-u5');
+      const elDone = document.getElementById('kpi-card-done');
+      const elPending = document.getElementById('kpi-card-pending');
+      const elDept = document.getElementById('kpi-card-dept');
+      if (!elU5 || !elDone || !elPending || !elDept) return;
+
+      const isU5Scope = state.scope === 'u5';
+      elU5.classList.toggle('kpi-active', isU5Scope && state.statusFilter === 'all' && !state.selectedDept);
+      elDone.classList.toggle('kpi-active', isU5Scope && state.statusFilter === 'done');
+      elPending.classList.toggle('kpi-active', isU5Scope && state.statusFilter === 'pending');
+      elDept.classList.toggle('kpi-active', Boolean(state.selectedDept));
+    }
+
+    // Click handler for KPI cards: 'u5' | 'done' | 'pending'
+    function filterByKpi(type) {
+      state.scope = 'u5';
+      document.getElementById('tab-scope-u5').classList.add('active');
+      document.getElementById('tab-scope-all').classList.remove('active');
+
+      if (type === 'u5') {
+        state.statusFilter = 'all';
+        state.selectedDept = '';
+        state.searchQuery = '';
+        const deptSel = document.getElementById('select-dept');
+        if (deptSel) deptSel.value = '';
+        const searchInp = document.getElementById('input-search');
+        if (searchInp) searchInp.value = '';
+      } else if (type === 'done') {
+        state.statusFilter = 'done';
+      } else if (type === 'pending') {
+        state.statusFilter = 'pending';
+      }
+
+      document.getElementById('chip-status-all').classList.toggle('active', state.statusFilter === 'all');
+      document.getElementById('chip-status-pending').classList.toggle('active', state.statusFilter === 'pending');
+      document.getElementById('chip-status-done').classList.toggle('active', state.statusFilter === 'done');
+
+      renderMachineList();
+
+      if (type === 'u5') {
+        showToast('Đang hiển thị tất cả máy Ultra 5');
+      } else if (type === 'done') {
+        showToast('Đang lọc: Máy Ultra 5 đã có UPS');
+      } else if (type === 'pending') {
+        showToast('Đang lọc: Máy Ultra 5 chờ quét UPS');
+      }
+    }
+
+    // Department Picker Modal (Card 4: Khoa / Phòng)
+    function openDeptPickerModal() {
+      const modal = document.getElementById('modal-dept-picker');
+      const searchEl = document.getElementById('dept-picker-search');
+      if (searchEl) searchEl.value = '';
+      renderDeptPickerList();
+      if (modal) modal.classList.add('show');
+    }
+
+    function closeDeptPickerModal() {
+      const modal = document.getElementById('modal-dept-picker');
+      if (modal) modal.classList.remove('show');
+    }
+
+    function renderDeptPickerList() {
+      const listEl = document.getElementById('dept-picker-list');
+      if (!listEl) return;
+      const q = (document.getElementById('dept-picker-search')?.value || '').trim().toLowerCase();
+
+      const u5List = state.machines.filter(m => m.isUltra5);
+      const deptMap = new Map();
+      u5List.forEach(m => {
+        const dept = String(m.TenKhoa || '').trim() || 'Chưa phân khoa';
+        if (!deptMap.has(dept)) deptMap.set(dept, { name: dept, total: 0, done: 0 });
+        const entry = deptMap.get(dept);
+        entry.total += 1;
+        if (m.UPS && m.UPS.trim()) entry.done += 1;
+      });
+
+      const rows = Array.from(deptMap.values())
+        .filter(d => !q || d.name.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const pendA = a.total - a.done;
+          const pendB = b.total - b.done;
+          if (pendB !== pendA) return pendB - pendA;
+          if (b.total !== a.total) return b.total - a.total;
+          return a.name.localeCompare(b.name, 'vi');
+        });
+
+      const totalDone = u5List.filter(m => m.UPS && m.UPS.trim()).length;
+      const escapeAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+
+      let html = '';
+      if (!q) {
+        const allActive = !state.selectedDept ? ' active' : '';
+        html += `
+          <button type="button" class="dept-picker-item${allActive}" onclick="selectDeptFromPicker('')">
+            <div>
+              <div class="dept-picker-name">Tất cả Khoa / Phòng (${deptMap.size})</div>
+              <div class="dept-picker-meta">Hiển thị toàn bộ máy Ultra 5</div>
+            </div>
+            <span class="dept-picker-badge badge-zero">${totalDone}/${u5List.length}</span>
+          </button>
+        `;
+      }
+
+      if (rows.length === 0) {
+        html += `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 13px;">Không tìm thấy Khoa / Phòng phù hợp</div>`;
+      } else {
+        rows.forEach(d => {
+          const pending = d.total - d.done;
+          const isSelected = state.selectedDept && state.selectedDept.toLowerCase() === d.name.toLowerCase();
+          const badgeClass = d.done === d.total ? 'badge-complete' : (d.done > 0 ? 'badge-partial' : 'badge-zero');
+          const subText = pending === 0 ? 'Đã quét đủ 100%' : `Còn ${pending} máy chờ quét`;
+          html += `
+            <button type="button" class="dept-picker-item${isSelected ? ' active' : ''}" data-dept="${escapeAttr(d.name)}" onclick="selectDeptFromPicker(this.dataset.dept)">
+              <div>
+                <div class="dept-picker-name">${d.name}</div>
+                <div class="dept-picker-meta">${subText}</div>
+              </div>
+              <span class="dept-picker-badge ${badgeClass}">${d.done}/${d.total}</span>
+            </button>
+          `;
+        });
+      }
+
+      listEl.innerHTML = html;
+    }
+
+    function selectDeptFromPicker(deptName) {
+      state.scope = 'u5';
+      document.getElementById('tab-scope-u5').classList.add('active');
+      document.getElementById('tab-scope-all').classList.remove('active');
+
+      state.selectedDept = deptName || '';
+      const deptSel = document.getElementById('select-dept');
+      if (deptSel) deptSel.value = state.selectedDept;
+
+      closeDeptPickerModal();
+      renderMachineList();
+
+      if (state.selectedDept) {
+        showToast(`Đã lọc: ${state.selectedDept}`);
+      } else {
+        showToast('Đang hiển thị tất cả Khoa / Phòng');
+      }
     }
 
     // Filter and render machine cards
@@ -1948,6 +2233,7 @@
       const totalScope = state.scope === 'u5' ? state.machines.filter(m => m.isUltra5).length : state.machines.length;
       document.getElementById('list-count-display').textContent = `Hiển thị ${list.length} / ${totalScope} máy`;
       document.getElementById('list-heading').textContent = state.scope === 'u5' ? 'Danh Sách Máy Mới (Ultra 5)' : 'Toàn Bộ Máy Tính eHeal';
+      updateKpiActiveState();
 
       if (list.length === 0) {
         container.innerHTML = `
