@@ -2800,6 +2800,46 @@
       return { canvas: c, idata: ctx.getImageData(0, 0, c.width, c.height) };
     }
 
+    // Rotated ROI crop for tilted 1D barcodes (±8° to ±35° — solves 1D horizontal scanline sensitivity!)
+    function drawRotatedRegionWithPadding(source, sx, sy, sw, sh, targetWidth, angleDeg, pad = 40) {
+      if (!angleDeg || Math.abs(angleDeg) < 0.5) {
+        return drawRegionWithPadding(source, sx, sy, sw, sh, targetWidth, pad);
+      }
+      const safeW = Math.max(1, sw);
+      const safeH = Math.max(1, sh);
+      let scale = targetWidth / safeW;
+      let dw = Math.round(safeW * scale);
+      let dh = Math.round(safeH * scale);
+
+      const rad = (angleDeg * Math.PI) / 180;
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+      let bw = Math.ceil(dw * cos + dh * sin);
+      let bh = Math.ceil(dw * sin + dh * cos);
+
+      const maxPixels = 3800000;
+      if ((bw + pad * 2) * (bh + pad * 2) > maxPixels) {
+        const shrink = Math.sqrt(maxPixels / ((bw + pad * 2) * (bh + pad * 2)));
+        dw = Math.max(64, Math.round(dw * shrink));
+        dh = Math.max(64, Math.round(dh * shrink));
+        bw = Math.ceil(dw * cos + dh * sin);
+        bh = Math.ceil(dw * sin + dh * cos);
+      }
+
+      const c = document.createElement('canvas');
+      c.width = bw + pad * 2;
+      c.height = bh + pad * 2;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(source, sx, sy, safeW, safeH, -dw / 2, -dh / 2, dw, dh);
+      return { canvas: c, idata: ctx.getImageData(0, 0, c.width, c.height) };
+    }
+
     function stretchAndSharpenImageData(idata, amount = 1.5) {
       const w = idata.width;
       const h = idata.height;
@@ -3080,11 +3120,13 @@
           const vh = video.videoHeight;
           const frameIdx = liveFrameCounter++;
 
-          // Calculate crop ROI (respecting digital zoom when hardware zoom isn't active)
+          // Calculate crop ROI + multi-angle tilt sweep (±9°, ±18°, ±28°) so tilted 1D barcodes lock on automatically!
+          const LIVE_ANGLES = [0, 0, -9, 9, -18, 18, -28, 28];
+          const tiltAngle = LIVE_ANGLES[frameIdx % LIVE_ANGLES.length];
           const digZoom = (!liveSupportsHardwareZoom && liveZoomLevel > 1) ? liveZoomLevel : 1;
-          const isWidePass = (frameIdx % 4 === 3);
+          const isWidePass = (tiltAngle !== 0) || (frameIdx % 4 === 3);
           const roiWFrac = (isWidePass ? 0.96 : 0.92) / digZoom;
-          const roiHFrac = (isWidePass ? 0.78 : 0.46) / digZoom;
+          const roiHFrac = (tiltAngle !== 0 ? 0.72 : (isWidePass ? 0.78 : 0.48)) / digZoom;
 
           const sw = Math.max(120, Math.round(vw * Math.min(1, roiWFrac)));
           const sh = Math.max(80, Math.round(vh * Math.min(1, roiHFrac)));
@@ -3092,7 +3134,8 @@
           const sy = Math.round((vh - sh) / 2);
 
           // Target width 1320px ensures dense 16-char Code128 has >= 3.5px per module!
-          const region = drawRegionWithPadding(video, sx, sy, sw, sh, Math.min(1400, Math.max(1150, sw)), 40);
+          const targetW = tiltAngle !== 0 ? Math.min(1250, Math.max(1050, sw)) : Math.min(1400, Math.max(1150, sw));
+          const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 40);
           let hit = null;
 
           if (wasmReady && typeof ZXingWASM !== 'undefined') {
@@ -3100,7 +3143,7 @@
             const scanData = useEnhanced ? stretchAndSharpenImageData(region.idata, 1.5) : region.idata;
             const results = await ZXingWASM.readBarcodes(scanData, {
               tryHarder: true,
-              tryRotate: true,
+              tryRotate: tiltAngle === 0,
               tryInvert: true,
               tryDownscale: true,
               formats: ZXING_LIVE_FORMATS,
@@ -3418,6 +3461,26 @@
           if (hit) {
             console.log('Tier 1E (ZXingWASM High-Res Sharp) decoded:', hit.text, hit.format);
             return hit.text;
+          }
+
+          // Pass 1F: Multi-Angle Tilt Deskew Sweep (±8° to ±33°) — handles tilted 1D barcodes!
+          const tiltAngles = [-8, 8, -16, 16, -24, 24, -33, 33];
+          const tiltOpts = { ...opts, tryRotate: false };
+          const bandY = Math.round(origH * 0.10);
+          const bandH = Math.round(origH * 0.80);
+          for (const deg of tiltAngles) {
+            const rot = drawRotatedRegionWithPadding(srcImg, 0, bandY, origW, bandH, Math.min(1600, Math.max(1200, origW)), deg, 48);
+            hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(rot.idata, tiltOpts));
+            if (hit) {
+              console.log(`Tier 1F (ZXingWASM Tilt ${deg}deg) decoded:`, hit.text, hit.format);
+              return hit.text;
+            }
+            const rotEnh = stretchAndSharpenImageData(rot.idata, 1.5);
+            hit = pickBestBarcodeHit(await ZXingWASM.readBarcodes(rotEnh, tiltOpts));
+            if (hit) {
+              console.log(`Tier 1F (ZXingWASM Tilt ${deg}deg Enhanced) decoded:`, hit.text, hit.format);
+              return hit.text;
+            }
           }
         } catch (zxErr) {
           console.warn('Tier 1 ZXingWASM error:', zxErr);
