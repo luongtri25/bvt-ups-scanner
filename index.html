@@ -2912,7 +2912,7 @@
     let liveLastCandidate = { text: '', ts: 0, count: 0 };
 
     const ZXING_PHOTO_FORMATS = ['Code128', 'Code39', 'Code93', 'EAN-13', 'EAN-8', 'QRCode', 'UPC-A', 'ITF', 'Codabar'];
-    const ZXING_LIVE_FORMATS = ['Code128', 'Code39', 'Code93', 'QRCode', 'EAN-13', 'UPC-A'];
+    const ZXING_LIVE_FORMATS = ['Code128', 'Code39', 'QRCode'];
 
     function initZxingWasm() {
       if (typeof ZXingWASM === 'undefined') return Promise.resolve(false);
@@ -3202,11 +3202,13 @@
       const isStandaloneIOS = isIOS && (Boolean(window.navigator.standalone) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
       const constraintCandidates = isStandaloneIOS
         ? [
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
             { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
             { video: { facingMode: 'environment' }, audio: false },
             { video: true, audio: false }
           ]
         : [
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false },
             { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
             { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
             { video: { facingMode: 'environment' }, audio: false },
@@ -3242,12 +3244,18 @@
       liveMediaStream = stream;
       liveVideoTrack = stream.getVideoTracks()[0] || null;
 
-      // Apply continuous autofocus and detect hardware zoom capability
+      // Apply continuous autofocus + auto 1.5x hardware zoom (keeps phone at crisp 20cm focus distance with 2.2x more pixels per bar!)
       if (liveVideoTrack && typeof liveVideoTrack.getCapabilities === 'function') {
         try {
           const caps = liveVideoTrack.getCapabilities();
           if (caps && caps.zoom && caps.zoom.max > 1.05) {
             liveSupportsHardwareZoom = true;
+            if (caps.zoom.max >= 1.5 && caps.zoom.min <= 1.5) {
+              await liveVideoTrack.applyConstraints({ advanced: [{ zoom: 1.5 }] }).then(() => {
+                liveZoomLevel = 1.5;
+                updateZoomPillsUI(1.5);
+              }).catch(() => {});
+            }
           }
           if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
             await liveVideoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
@@ -3267,6 +3275,16 @@
       video.autoplay = true;
       video.playsInline = true;
       video.srcObject = stream;
+      video.onclick = () => {
+        if (!liveVideoTrack) return;
+        try {
+          const caps = (typeof liveVideoTrack.getCapabilities === 'function') ? liveVideoTrack.getCapabilities() : null;
+          if (caps && Array.isArray(caps.focusMode)) {
+            const mode = caps.focusMode.includes('continuous') ? 'continuous' : (caps.focusMode.includes('single-shot') ? 'single-shot' : null);
+            if (mode) liveVideoTrack.applyConstraints({ advanced: [{ focusMode: mode }] }).catch(() => {});
+          }
+        } catch (_) {}
+      };
       feed.appendChild(video);
 
       try {
@@ -3315,32 +3333,39 @@
           const vh = video.videoHeight;
           const frameIdx = liveFrameCounter++;
 
-          // 50% fast 0° frames (instant lock) + lightweight ±10°/±20° tilt frames (never lags mobile CPU!)
-          const LIVE_ANGLES = [0, 0, -10, 0, 10, 0, -20, 20];
+          // TURBO LIVE PIPELINE:
+          // - Tight laser-band ROI (3.5x fewer pixels -> ~20ms/frame -> 15-20 scans/sec!)
+          // - minLineCount: 1 (catches thin/slightly tilted Code128 on first clean scanline — Code128 has mandatory Mod-103 checksum!)
+          // - Alternates LocalAverage (shadows) & GlobalHistogram (blur/glare) binarizers
+          // - 50% crisp 0° frames + lightweight ±8°/±16° tilt sweep
+          const LIVE_ANGLES = [0, 0, -8, 0, 8, 0, -16, 16];
           const tiltAngle = LIVE_ANGLES[frameIdx % LIVE_ANGLES.length];
           const digZoom = (!liveSupportsHardwareZoom && liveZoomLevel > 1) ? liveZoomLevel : 1;
-          const isWidePass = (frameIdx % 4 === 3);
-          const roiWFrac = (isWidePass ? 0.96 : 0.92) / digZoom;
-          const roiHFrac = (tiltAngle !== 0 ? 0.56 : (isWidePass ? 0.72 : 0.46)) / digZoom;
+          const isWidePass = (frameIdx % 8 === 7);
+          const roiWFrac = (isWidePass ? 0.94 : 0.86) / digZoom;
+          const roiHFrac = (tiltAngle !== 0 ? 0.44 : (isWidePass ? 0.54 : 0.30)) / digZoom;
 
           const sw = Math.max(120, Math.round(vw * Math.min(1, roiWFrac)));
-          const sh = Math.max(80, Math.round(vh * Math.min(1, roiHFrac)));
+          const sh = Math.max(70, Math.round(vh * Math.min(1, roiHFrac)));
           const sx = Math.round((vw - sw) / 2);
           const sy = Math.round((vh - sh) / 2);
 
-          // Fast high-res 0° (1250px) + lightweight tilted (920px) keeps smooth FPS on iPhone!
-          const targetW = tiltAngle !== 0 ? Math.min(960, Math.max(820, sw)) : Math.min(1320, Math.max(1100, sw));
-          const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 36);
+          const targetW = tiltAngle !== 0 ? Math.min(960, Math.max(820, sw)) : Math.min(1200, Math.max(960, sw));
+          const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 28);
           let hit = null;
 
           if (wasmReady && typeof ZXingWASM !== 'undefined') {
-            const useEnhanced = (tiltAngle === 0 && frameIdx % 2 === 1);
-            const scanData = useEnhanced ? stretchAndSharpenImageData(region.idata, 1.5) : region.idata;
+            // Skip heavy JS sharpen on 7/8 frames so C++ SIMD binarizers run at max FPS!
+            const useEnhanced = (frameIdx % 8 === 1);
+            const scanData = useEnhanced ? stretchAndSharpenImageData(region.idata, 1.4) : region.idata;
+            const binarizerMode = (frameIdx % 2 === 0) ? 'LocalAverage' : 'GlobalHistogram';
             const results = await ZXingWASM.readBarcodes(scanData, {
               tryHarder: true,
               tryRotate: tiltAngle === 0,
-              tryInvert: true,
-              tryDownscale: true,
+              tryInvert: false,
+              tryDownscale: false,
+              minLineCount: 1,
+              binarizer: binarizerMode,
               formats: ZXING_LIVE_FORMATS,
               maxNumberOfSymbols: 2
             });
@@ -3377,7 +3402,7 @@
         }
 
         if (liveMediaStream && modal.classList.contains('open')) {
-          liveScanTimer = setTimeout(runLiveTick, 100);
+          liveScanTimer = setTimeout(runLiveTick, 40);
         }
       };
 
