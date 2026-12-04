@@ -644,6 +644,20 @@
       color: #FFFFFF;
       border-color: var(--navy-deep);
     }
+    .filter-chip.chip-deleted {
+      color: var(--red-clinical);
+      border-color: #FECACA;
+      background: #FEF2F2;
+    }
+    .filter-chip.chip-deleted.active {
+      background: var(--red-clinical);
+      color: #FFFFFF;
+      border-color: var(--red-clinical);
+    }
+    .machine-card.card-deleted {
+      border-left: 4px solid var(--red-clinical);
+      background: #FFFBFB;
+    }
 
     /* ==========================================================================
        SECTION HEADER & MACHINE CARDS
@@ -1414,6 +1428,7 @@
         <span class="filter-chip active" id="chip-status-all" onclick="setStatusFilter('all')">Tất cả</span>
         <span class="filter-chip" id="chip-status-done" onclick="setStatusFilter('done')">Đã có UPS</span>
         <span class="filter-chip" id="chip-status-pending" onclick="setStatusFilter('pending')">Chưa có UPS</span>
+        <span class="filter-chip chip-deleted" id="chip-status-deleted" onclick="setStatusFilter('deleted')">Đã xóa<span id="chip-deleted-count"></span></span>
       </div>
     </div>
 
@@ -1583,9 +1598,10 @@
     // Application state
     let state = window.state = {
       machines: [],
+      deletedMachines: [],
       scope: 'u5',           // 'u5' or 'all'
       selectedDept: '',
-      statusFilter: 'all',   // 'all', 'pending', 'done'
+      statusFilter: 'all',   // 'all', 'pending', 'done', 'deleted'
       searchQuery: '',
       activeScanTargetId: null,
       isFlashOn: false,
@@ -2079,6 +2095,15 @@
     // Load state from localStorage (preserves exact synced Asset & Sheet machine counts across F5!)
     function loadAppState() {
       try {
+        const rawTrash = localStorage.getItem(STORAGE_KEY + '_TRASH');
+        if (rawTrash) {
+          const parsedTrash = JSON.parse(rawTrash);
+          if (Array.isArray(parsedTrash)) state.deletedMachines = parsedTrash;
+        }
+      } catch (e) {
+        state.deletedMachines = [];
+      }
+      try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const saved = JSON.parse(raw);
@@ -2117,6 +2142,7 @@
     function saveAppState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.machines));
+        localStorage.setItem(STORAGE_KEY + '_TRASH', JSON.stringify(state.deletedMachines || []));
       } catch (err) {
         console.error('Error saving state:', err);
       }
@@ -2172,6 +2198,11 @@
 
       document.getElementById('badge-u5-count').textContent = totalU5;
       document.getElementById('badge-all-count').textContent = state.machines.length;
+      const delCntEl = document.getElementById('chip-deleted-count');
+      if (delCntEl) {
+        const nDel = Array.isArray(state.deletedMachines) ? state.deletedMachines.length : 0;
+        delCntEl.textContent = nDel > 0 ? ` (${nDel})` : '';
+      }
     }
 
     // Sync active highlight on the 4 KPI cards with current filters
@@ -2214,6 +2245,8 @@
       document.getElementById('chip-status-all').classList.toggle('active', state.statusFilter === 'all');
       document.getElementById('chip-status-pending').classList.toggle('active', state.statusFilter === 'pending');
       document.getElementById('chip-status-done').classList.toggle('active', state.statusFilter === 'done');
+      const delChip = document.getElementById('chip-status-deleted');
+      if (delChip) delChip.classList.toggle('active', state.statusFilter === 'deleted');
 
       renderMachineList();
     }
@@ -2345,6 +2378,88 @@
     function renderMachineList() {
       const container = document.getElementById('machine-list-container');
       const q = state.searchQuery.trim().toLowerCase();
+      const qNorm = normalizeSearchText(q);
+
+      // Special view: Deleted Machines (Trash) with 1-tap Restore
+      if (state.statusFilter === 'deleted') {
+        let trashList = Array.isArray(state.deletedMachines) ? state.deletedMachines.slice() : [];
+        if (state.selectedDept) {
+          trashList = trashList.filter(m => (m.TenKhoa || '').toLowerCase() === state.selectedDept.toLowerCase());
+        }
+        if (qNorm) {
+          trashList = trashList.filter(m => {
+            const h = normalizeSearchText(m.Hostname);
+            const nv = normalizeSearchText(m.TenNhanVien);
+            const ts = normalizeSearchText(m.MaTaiSan);
+            const u = normalizeSearchText(m.UPS);
+            return h.includes(qNorm) || nv.includes(qNorm) || ts.includes(qNorm) || u.includes(qNorm);
+          });
+        }
+
+        const totalTrash = Array.isArray(state.deletedMachines) ? state.deletedMachines.length : 0;
+        document.getElementById('list-count-display').textContent = `Hiển thị ${trashList.length} / ${totalTrash} máy đã xóa`;
+        document.getElementById('list-heading').textContent = 'Danh Sách Máy Đã Xóa (Khôi Phục)';
+        updateKpiActiveState();
+
+        if (trashList.length === 0) {
+          container.innerHTML = `
+            <div class="panel" style="text-align:center; padding: 36px 16px; color: var(--text-muted);">
+              <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24" style="margin-bottom:8px; opacity:0.5;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <div style="font-size:14px; font-weight:600;">${totalTrash === 0 ? 'Chưa có máy nào bị xóa' : 'Không tìm thấy máy đã xóa phù hợp'}</div>
+              <div style="font-size:12px; margin-top:4px;">Khi bạn xóa máy khỏi danh sách, máy sẽ được lưu tạm tại đây để khôi phục nếu cần</div>
+            </div>
+          `;
+          return;
+        }
+
+        let html = '';
+        trashList.forEach(m => {
+          const delTime = m.deletedAt ? new Date(m.deletedAt).toLocaleString('vi-VN') : '';
+          html += `
+            <div class="machine-card card-deleted" id="trash-card-${m.id}">
+              <div class="card-top">
+                <div class="card-identity">
+                  <svg class="svg-icon" viewBox="0 0 24 24" style="color: var(--red-clinical);"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  <span class="hostname">${m.Hostname || 'Chưa đặt tên'}</span>
+                  ${m.isUltra5 ? '<span class="badge badge-u5">Ultra 5</span>' : ''}
+                  ${m.MaTaiSan ? `<span class="badge badge-asset">${m.MaTaiSan}</span>` : ''}
+                  ${m.isCustom ? '<span class="badge" style="background:#FEF3C7;color:#92400E;">Thực địa</span>' : ''}
+                </div>
+                <span class="badge" style="background:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;">ĐÃ XÓA</span>
+              </div>
+
+              <div class="card-details">
+                <div class="detail-item">
+                  <span class="detail-label">Khoa/Phòng:</span>
+                  <span class="detail-val">${m.TenKhoa || '---'}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Người sử dụng:</span>
+                  <span class="detail-val">${m.TenNhanVien || '---'}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">CPU:</span>
+                  <span class="detail-val" style="font-size:11.5px;">${m.CPU || '---'}</span>
+                </div>
+                ${m.UPS ? `<div class="detail-item"><span class="detail-label">Serial UPS cũ:</span><span class="detail-val" style="font-family:var(--font-mono);color:var(--emerald-clinical);font-weight:700;">${m.UPS}</span></div>` : ''}
+                ${delTime ? `<div class="detail-item"><span class="detail-label">Đã xóa lúc:</span><span class="detail-val" style="font-size:11.5px;color:var(--text-muted);">${delTime}</span></div>` : ''}
+              </div>
+
+              <div class="card-actions" style="flex-direction: row; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn btn-emerald btn-sm" onclick="restoreMachine('${m.id}')" title="Khôi phục máy này về danh sách &amp; Google Sheet">
+                  <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                  Khôi phục
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" style="color:var(--red-clinical);border-color:#FECACA;" onclick="permanentlyDeleteMachine('${m.id}')" title="Xóa vĩnh viễn khỏi danh sách đã xóa">
+                  Xóa hẳn
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+        return;
+      }
 
       // 1. Filter by scope
       let list = state.machines.filter(m => {
@@ -2365,7 +2480,6 @@
       }
 
       // 4. Search query (Vietnamese accent-insensitive: Hostname, NV, Mã TS, Serial UPS)
-      const qNorm = normalizeSearchText(q);
       if (qNorm) {
         list = list.filter(m => {
           const h = normalizeSearchText(m.Hostname);
@@ -2489,6 +2603,8 @@
       document.getElementById('chip-status-all').classList.toggle('active', status === 'all');
       document.getElementById('chip-status-pending').classList.toggle('active', status === 'pending');
       document.getElementById('chip-status-done').classList.toggle('active', status === 'done');
+      const delChip = document.getElementById('chip-status-deleted');
+      if (delChip) delChip.classList.toggle('active', status === 'deleted');
       renderMachineList();
     }
 
@@ -2690,6 +2806,9 @@
       if (!confirm(msg)) return;
 
       state.machines.splice(idx, 1);
+      if (!Array.isArray(state.deletedMachines)) state.deletedMachines = [];
+      state.deletedMachines = state.deletedMachines.filter(x => x.id !== m.id);
+      state.deletedMachines.unshift({ ...m, deletedAt: new Date().toISOString() });
       try {
         const removedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY + '_REMOVED') || '[]'));
         if (m.id) removedIds.add(m.id);
@@ -2701,8 +2820,69 @@
       initDepartments();
       updateKPIs();
       renderMachineList();
-      showToast(`Đã xóa máy ${name}`);
+      showToast(`Đã xóa máy ${name} (có thể khôi phục ở mục Đã xóa)`);
       deleteMachineFromCloud(m.Hostname, m.MaTaiSan);
+    }
+
+    function restoreMachine(machineId) {
+      if (!Array.isArray(state.deletedMachines)) return;
+      const idx = state.deletedMachines.findIndex(x => x.id === machineId);
+      if (idx === -1) return;
+      const m = state.deletedMachines[idx];
+      const restored = { ...m };
+      delete restored.deletedAt;
+
+      let upsClearedDueToDup = false;
+      if (restored.UPS && restored.UPS.trim()) {
+        const dup = findDuplicateUpsMachine(restored.UPS, restored.id);
+        if (dup) {
+          upsClearedDueToDup = true;
+          restored.UPS = '';
+        }
+      }
+
+      state.deletedMachines.splice(idx, 1);
+      // Avoid duplicate entry in active machines
+      const existsIdx = state.machines.findIndex(x => x.id === restored.id || (restored.MaTaiSan && x.MaTaiSan && x.MaTaiSan.toUpperCase() === restored.MaTaiSan.toUpperCase()));
+      if (existsIdx === -1) {
+        state.machines.unshift(restored);
+      } else {
+        state.machines[existsIdx] = restored;
+      }
+
+      try {
+        const removedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY + '_REMOVED') || '[]'));
+        if (restored.id) removedIds.delete(restored.id);
+        if (restored.MaTaiSan) removedIds.delete(String(restored.MaTaiSan).trim().toUpperCase());
+        localStorage.setItem(STORAGE_KEY + '_REMOVED', JSON.stringify(Array.from(removedIds)));
+      } catch (e) {}
+
+      saveAppState();
+      initDepartments();
+      updateKPIs();
+      renderMachineList();
+      playBeepTone();
+      const name = restored.Hostname || restored.MaTaiSan || 'máy';
+      if (upsClearedDueToDup) {
+        showToast(`Đã khôi phục ${name} (đã xóa mã UPS cũ do đang gắn cho máy khác)`, 'warn');
+      } else {
+        showToast(`Đã khôi phục máy ${name}!`);
+      }
+      syncUpsToCloud(restored.Hostname, restored.UPS || '', restored.MaTaiSan || '', restored.TenKhoa || '', restored.TenNhanVien || '', restored.CPU || '');
+    }
+
+    function permanentlyDeleteMachine(machineId) {
+      if (!Array.isArray(state.deletedMachines)) return;
+      const idx = state.deletedMachines.findIndex(x => x.id === machineId);
+      if (idx === -1) return;
+      const m = state.deletedMachines[idx];
+      const name = m.Hostname || m.MaTaiSan || 'máy này';
+      if (!confirm(`Xóa vĩnh viễn "${name}" khỏi danh sách đã xóa? Hành động này không thể hoàn tác.`)) return;
+      state.deletedMachines.splice(idx, 1);
+      saveAppState();
+      updateKPIs();
+      renderMachineList();
+      showToast(`Đã xóa hẳn ${name}`);
     }
 
     function editUpsPrompt(machineId) {
