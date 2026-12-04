@@ -2151,14 +2151,6 @@
       document.getElementById('chip-status-done').classList.toggle('active', state.statusFilter === 'done');
 
       renderMachineList();
-
-      if (type === 'u5') {
-        showToast('Đang hiển thị tất cả máy Ultra 5');
-      } else if (type === 'done') {
-        showToast('Đang lọc: Máy Ultra 5 đã có UPS');
-      } else if (type === 'pending') {
-        showToast('Đang lọc: Máy Ultra 5 chờ quét UPS');
-      }
     }
 
     // Department Picker Modal (Card 4: Khoa / Phòng)
@@ -2253,9 +2245,9 @@
       renderMachineList();
 
       if (state.selectedDept) {
-        showToast(`Đã lọc: ${state.selectedDept}`);
+        showToast(`Đã lọc: ${state.selectedDept}`, 'success');
       } else {
-        showToast('Đang hiển thị tất cả Khoa / Phòng');
+        showToast('Đã hiển thị tất cả Khoa / Phòng', 'success');
       }
     }
 
