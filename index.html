@@ -7,9 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Quản Lý UPS - BVTKH">
-  <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/192/hospital.png">
+  <link rel="icon" type="image/png" href="logo_bvdkkh.png">
+  <link rel="apple-touch-icon" href="logo_bvdkkh.png">
   <meta name="theme-color" content="#0E3B68">
-  <title>Hệ Thống Quét Mã Serial UPS — BVĐK Tỉnh Khánh Hòa</title>
+  <title>Hệ Thống Quét Mã Serial UPS — Bệnh Viện Đa Khoa Khánh Hòa</title>
 
   <!-- Google Fonts: Inter & JetBrains Mono for Clinical IT Precision -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -160,16 +161,25 @@
     }
 
     .hospital-emblem {
-      width: 38px;
-      height: 38px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: var(--radius-md);
+      width: 44px;
+      height: 44px;
+      background: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      padding: 2px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
       flex-shrink: 0;
+    }
+    .hospital-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
     }
 
     .hospital-titles {
@@ -1016,16 +1026,11 @@
     <div class="header-inner">
       <div class="hospital-brand">
         <div class="hospital-emblem">
-          <!-- Hospital Medical Shield SVG -->
-          <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <line x1="12" y1="8" x2="12" y2="14"/>
-            <line x1="9" y1="11" x2="15" y2="11"/>
-          </svg>
+          <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCABgAGADASIAAhEBAxEB/8QAHQAAAgIDAQEBAAAAAAAAAAAABgcACAMEBQkBAv/EADgQAAICAQMDAgMGBAQHAAAAAAECAwQFAAYRBxIhEzEUIkEIFTJRYXEjQlKBQ4KisRdiY3KRofD/xAAcAQADAAMBAQEAAAAAAAAAAAADBAUBAgYABwj/xAAzEQABAwIFAQYEBQUAAAAAAAABAgMRAAQFEiExQVEiYXGBofATFJHhBjKxwfEHFjNCUv/aAAwDAQACEQMRAD8Av9qampr1eqaxzzwVastm1NHDBEheSWRgqooHJJJ8AAfXQju3qjszZWVjx2fyUsU5iWxMIK8kwqws/YJpigPpx93jub66BennUDcm5ty5zYe/MP8AeMT2LNRcnj6TioB8xNeU+VHMRR0fkhlkUHhvcKn0BQROtVGcIuHGVXJTCBr0kclM6GOfEUe5bqZtLEojPkPiEe8Mb6sIHpLYaubCo0hIUdyccHnjllHPnQfJ19xLDD3KGBt2MZbo0chdtNOiNSjuTmCIen59RhICHAI4Htz7a4G0/s+ZLH7TOAzm5BPQa9Feaq6fFL61eyDBKvfwFD11WKSMhh4BB/MqsdG9g4alRtTQ5V6mPYmRUssEaH4k2kjlRQO+KKVu5R7qB9RzpcrfIzGEj37NVVN4JbEhSi5B3ExHJ48t43MjSu3szqTV3jvnc+3YcXLVGFlVIrLyh1up6kkTSKAPlAkhdfrzxzr7i+rex8pfydRMoa7Y2SytqSwnbHHHA/Y8zSDlUjLchS5Xu7W4B41l2p022btXJvm9rVjWltUlqySxTGRbCh2kErc898hLk955JB0urn2eRjtv38JtvMsMblvghlllAW1aWu80rsJOCpkleSMEsoUBT7+2typ9KQYB3+1Abbwh91faUhPZy/osnfxA520p6xSxTRiSGRJEPkMp5B1+9VZxtzqPtjI7a2Nb+Ow1jL5OS9nsxZVD94SMplthJAR2RRQ9q+ooHcwHaVCHl09Pep+1N6wtSwk00fpSzw00tOWltwQGNTYHJLdhMigF/JP99bNXKVmDoaDf4E7ap+Ig50byNokgHzgx3AzBBFHupqammah1NBPUzfabH2HbzMUFuZlJhNmtU+LSkxB7ZZ0DqfTDcA8HnyNGFu1Wo0J7tyeOCvBG0sssjdqoqjksT9AACdVYo5bc1fqlfj2PVhr29xiR/uLPQJE7qyN2zQ2B3xXKqmSSYqjBySeSRpa4dyAAc1cwTDhdrU4vZGsHQHqCdY01kgjg7iTmLG0uv22qeUvY/KbR3ThmNeWWWiWR4Zl4kVBKoWaKROSpI5QkHj+pwYHb+J21hYMZiaqQxRRRQl+AZJRHGsas7e7t2Io5P5DWLbOLp7f2XQx1bHx4uCCAE1FYdlcn5mUcEgAEn2PA+njjVM+sP2jN0bu3LZweycnaxW34pDDHLSYpYvHnjvLj5lUn8KrxyOCeeeAF11FqkLc1UfWqlhh11j76rSzOVhBJ1MhIJ2ncyZIEmNddzV5edQgEcfTXnvlcBvTbnT7bu58RFu7H51FuT5qf4ucPAqzKsLtHz3Rr2nyT48gnjT2+zr19yO8smNj71nSbLiIvRyAUKbSqOWRwPHqAeQRx3AH6jzhnEErWG1iCdqJiP4Met7VV5bOBxCCQqBBEEgmJMjSd5iDFHN7OWel2/BRkV5dsZAmaKIeTUYn5xH+gJ57fybx592nUt1r1KK5TmSaCVQ8ciHkMD7EaX3WrHJa6eLf7f4lKyjhv+VvkI/8AY/8AGhDpxuu5tLca7Vzj8ULRV68hPyxs4BVlP9D8j9if31MRemxvDbOf41QQf+Z48JBjp4V84D/y75aV+U7d08eFOXNYHD7ixM2MzePhu1JlKSRSjwyn3HI88H2I+o8Hxqum6+me8Nqb0jXaMC5KPL5kXzF2yp8bL3vKBbmj7RXq1/lZY1J9RueRyeBZzWOeN5askSTPCzKVEiccoSPcc+OR7+dXHmEu7711OGYu9YkhOqTwdvH+NekEAjl4azLUp0MHnM7SvZ8VBLOYwsLT8cK8qxckhO48fkORrsaqvWo5jpx1tyeQmk3FlZYlW3bSiYbdu1AneBPduTdiVoZO1itZD57B7ccmyW3M/W3NgIczRrWoqdhVkrvZj7DNGyhlkA9+0hvHPHtrDD2eUkQRRMWww2uV1CsyVAGQI1OsRx3RpHmBr7tFWzt58XPuh9uzXGEcNyGWJJe4EMQnqgq3IHBHB8E6Gum/Ti9sW1fL7vlzGMsES1aLUooI6khJ73j7PCh+fKoFXnk8edB/2lYqdraNGtlp7dbHESiSePBwZJFdu1V4Mjq8cnv2mP5jyfy0adGMXFi+kdERYmHGfEyS2GrxUJaA8uQGMEru0ZKqp454+oA51rmCn8pGw3n9qOWlMYSHUuaOKgpyjjnMRodNh1766PVOW7D0R3dLj+74lcRaKFfcH0m8j9eOdebWFydzCZ2nlcZLHDcrOr15pFDCJ/5X4II8e/kED3+mvU+eCGzVkrWI1kilUo6MOQykcEH9CNeffWLofuHpruOzapULN7a8kharehQv6Ck+I5uPwlfYMfDAA888gT8WaWcridhXZf04xG2QHrF4gKXBE/7aQR9udaJN3ZSr0xrYyCzLmNwblir5StBkrbrBWZrDds8xT5pJ1PqcxklQw4Yj20tOkb2oOu2zTRLeqMvWUcfVS4Df6S3OujlM5H/wPwO3Mei5A3CXkewweavIkz/w4IwOe3k8d/JJHy8DkaeH2aehmZxm4Ieom8qElBoEb7soTr2y9zDgzSKfw8KSFU+fJJ44HKSG1PvJCNhB8Nua6q5u2MJwt9dye2rOkdVmVRCeBJMgbanmnp1dspB0quRsQDPLFEv6nvDf7KdA+6ttG90J2/uAR8XKFSJZG+rQN44/ykgj9zrf6lWpt4b+xexMU5YQv6lp18hGI8k/9qcn92A0e7whp0OlGWq9oSvDj3iRT9AE7VH+2s3DSb125UfypTlnvHa9DX5tdQH1uk7AR57+lanTPcj7k2HBLZk77lU/DTknyxUDhv7qQf350Y6RnQq88e4crji3yS11n4/VW7f9n089UsGuTc2aFq32PlpTVi6XWUqO9JXr5t3FjH4/dQ2tjc5kBZhpGnar27JtgsSiiGB1WQpzIwEgI45AI50d9OL+9cjs74jfOAo4W76zLXq1PHFfgdhdO5ux/flQx4HGi/XPwtC9jsX8NkMxYys3qyP8TPGiN2s5ZU4QAcKCFB45IHnTwahwrHNX3MRLtkm2WJKToSSTB4HAHXk6RtSb6x5Ta7b1pwbp6YZDcXwcEnwNiGKwztKWhbti9IHgdrOSx/mi7fHIOjjpNdu2diiCba1rA06886U47SyRvLF68naxjlZpEPb2E9xPJY8eBxr51Y2/u/cW0alTZmRnqXY7qySelkJKPqR+m6+ZYwW4V2R+0A93ZwfB1xunWDk6PbFuQb03BhoYJ7Ingr0/W9OJvTVXWP1WZ5Gdl7yAPxM3A86GhtfzGgme73NUXn7deEJSVwtJ2KlHkyQJhO87QddZ0pra+MFIKsAQfBB+uldleonUDKhoenPSzI2x7DJ7jlGLrfoyxtzM4/yLoB3Bsr7VW460li/1S2rtmtwXMGKEkQjH6ymPu/v3asN2M6uuJR4nX6CT9Yrk1Px+UE+++rBQYfEVbInrYunDKOeJI4FVhz5PkD66G96bxfDmPBYGE3tw3BxBWjHd6QP+I/5AfTn+/jVMc10M6/ZUWb9LP3d214/PxUOWnUTH6+mJyvf+48fkToK211J6r9G97urT5KnbUqLWLzUTMJ0B/Cwk+YA/1IR+503/AG/86wfkLlJJ6dO7v6EiKSexFah2gQDzv9K9BNh7JXa1KW7flFvM3PntWSeeOTz2qT9OfJP1P9tcXqZX3juOl9x4DCTtQVg9iw8iJ6xHkKoLc9oPkn6kD6e+h0u+0LsHqZShrx5CLDZ0jiTE3pAjlv8ApMeBKP28/mBps8j/AOGudusH+CybJQKBz1PmZ35PNMhltxn4bZ7PdVf+nO0c/NuPNUHyGR27PFWWGaevEnroHbnhDIrKpIT8XB8e356UW+eqO8uh3XVsXgOqGQ33RTgXsTmWMrwMeD6JkC8ByCCGT29mX8311v67bb6VbftVqNird3bPF2VqKEMYj54ln4/Ci8kgHyx8D6kB32c+hRxcK9UOodZru6sk5uV4rg7mphz3eowP+M/JYn+QEAcHnVv8PWDeE2SlXAzIMwCBKifWAOR9qUSxkhho6jUnpTRl6lSzdC72/LOHyu1Whq+qI8zjmneIngBjDE4d05P5qePPjQ/0n3hurfe+r2XyVz1cTSpfCR/C42elWlmZ0ct/ElcM4UD29g5/PWz1v3O+Ji21g6OauY29eyQn7sfXW5YMcKs/Ard6tKhf0wwUH5e7xrp9HsbRTbl/P1I9vM2TsctawePmx0dgR8r3SVpSfTl7u8Nx7+Of03yoRbKcywVHTuHjHjz5U7JLgTO1MjSByfVjcON6w3bWV2hUxe3cO8da9YWeCe5JJPyIoye7w3YBKIIvUkIZOeO7jT+0q+rnTmTcdFM7t7HmTPwPGI5oZAtiBQwJkqd7rFFZJWNTOwJCKRw3AUr2KmgspdGh0np79N63fCssp4pmzPYMY+FjTuYfil5AH7j3P7eNc9sBXtzrPmJWyLqe5IpRxCh/MR+xP6t3H9dIrpN1WfETxbf3J6FXHWZpYcbBE72HqrAJnuWrNqRz6kPqIyCY8B3WQqvaurD1rNe5UjtVZ454ZFDpJGwZWB9iCPcaBeWJZXlcEjjp7+uteQpLomsgAA4A8aH93bF2lvvDHF7twNPKV/5PWT54z+aOOGQ/qpGiHU0NC1IIUkwRRSARBqnm+vsUOZnt9O9yp6ZPcMdmQT2/osyA/wCpf76CIegf2oakf3ZVs5GKn+H+FuXth4/b1AeP8ur9amrbf4iu0pyrhXiP4pNVg0TIkeFVi6OfZOq7WzsG6+ot6tmsrE4mgoQ8vXik9xJIzDmVwfbkAAjnz44srevU8ZjZ8hkLUNWrXQyyzzOFSNQOSxJ9gNZmdEXl2CjkDknj38DST675TcdhaOz61B6tPKzxR18hJbSGpbk+ZmrTSle+tNysbQOvIaTgHwCpUU89iT4LyvsO7340UIRbo7Apf5Xc+Q3x1RoZrG2JKslzLxU8VPG0M9OwladvSc13k9Sz2NJ6rvD6PpB/m7imrWRBxCglZWftHcVHAJ+vGlr0t2VlMVYubv3FMpy2Xgg9aH4BKkvcgbmWyqO6NZIcI7x9qkIvjTM1riDyFqCG9k+/TassIIBUrc1NTU1NT6PSk6j9Fqm6HXIbbepjb3qNLLBInEFqVljjSSbgEssKK7LEOEZj83hm5F9v3t1dLdgL6wt2JbWQjwW3cHPVPqGvHK7zXp4oiWeZ09eZyvuqJ4BYjVg9aGVwmKzVN62TpRTq0UkIcjtdFkQo/Y4+ZCVJHKkHT7d8rIGndU+/fhpQFMCcydDS92r112vurJV61fHZWvXtXfgq1+SEGvIzK8kILc9ymSKP1ACvyqy9xBIGi+lvzZ2Q2Qu8Ku5Mc2CZioyLTBIiQ/Zx3Nx57hxx9T7aBc10Hxl34uLC7jyGHpzM0sNKKNGiqyvXSpJJGeA3d8MrRoCxCFy3B8DWJek2cxfTapgMXkadyfGbn+/KYssYVkhEzOsTsqEI4DHhlQr3KPHGiON2a4LaiNRp+v7VqlTo0UJowt9Vum9GWOOzvbCqXWOQEWlZe2QgRsWHICtyOCTx50K7n67YrG2sjjNu4mTK5KnXml9OzOlNJHikljaKMOfUlkDwScqiHwAeQGB0JwdB94y4zJ4/K5fDzLlsXFVtSpNOqJYjMpWX4dFSGbktCSXUH5W44J0ZYPobicNmTkody52KRbdiaFas4hKwzmFnqtJwXeMPAGHkN5IJPnknw7JrUqKj6elYzPK4ilLuDdO9+p2bx2HpxfeBsQ2IpsNH6lCnkKrdlitcHqAvE0kaSiKXu+SWFT4BZdPzZGF3lFt0Q9QcvTy0nZEkMAqIpURnlZJm5Iec/KW7eEDL8o+pIsPgsRgMXXx2Gx8FOrXiEMMUS8BEBJCD69oJPA9hzro6XubwOJDbaQEj6/by+tbtslJzKMmpqamppCj1/9k=" alt="Logo Bệnh viện Đa khoa Khánh Hòa">
         </div>
         <div class="hospital-titles">
-          <div class="hospital-name">Bệnh Viện Đa Khoa Tỉnh Khánh Hòa</div>
-          <div class="hospital-sub">Trung Tâm CNTT • Quản Lý Quét Mã Serial UPS Thực Địa • v5.2 ZXing C++</div>
+          <div class="hospital-name">Bệnh Viện Đa Khoa Khánh Hòa</div>
+          <div class="hospital-sub">Quản Lý Quét Mã Serial UPS Thực Địa • v5.2 ZXing C++</div>
         </div>
       </div>
       <div class="header-pills">
@@ -1114,6 +1119,10 @@
             <svg class="svg-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Thêm Máy Mới
           </button>
+          <a class="btn btn-outline" id="btn-open-sheet" href="https://docs.google.com/spreadsheets/d/13jw6r5NInZYoEDUbfOL0345JiF0oDZT2dk7vxBNHiWk/edit" target="_blank" rel="noopener noreferrer" title="Mở bảng Google Sheet quản lý dữ liệu UPS" style="text-decoration: none; color: #047857; border-color: #A7F3D0; background: #ECFDF5;">
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+            Mở Sheet
+          </a>
           <button class="btn btn-outline" onclick="exportEhealCSV()" title="Xuất file CSV chuẩn định dạng eHeal">
             <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Xuất eHeal CSV
