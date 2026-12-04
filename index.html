@@ -2112,18 +2112,68 @@
       assignUps(machineId, val);
     }
 
+    function playErrorTone() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        [0, 0.14].forEach(offset => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, ctx.currentTime + offset);
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.12);
+        });
+      } catch (e) {}
+    }
+
+    function findDuplicateUpsMachine(upsCode, excludeMachineId) {
+      const clean = String(upsCode || '').trim().toUpperCase();
+      if (!clean) return null;
+      return state.machines.find(x =>
+        x.id !== excludeMachineId &&
+        String(x.UPS || '').trim().toUpperCase() === clean
+      ) || null;
+    }
+
+    function notifyDuplicateUps(upsCode, dup) {
+      playErrorTone();
+      const dupName = dup.Hostname || dup.MaTaiSan || 'máy khác';
+      const dupAsset = dup.MaTaiSan ? ` (${dup.MaTaiSan})` : '';
+      const dupDept = dup.TenKhoa ? `\nKhoa/Phòng: ${dup.TenKhoa}` : '';
+      showToast(`Trùng mã UPS với máy ${dupName}!`, 'warn');
+      alert(`⚠️ TRÙNG MÃ SERIAL UPS!\n\nMã: ${upsCode}\nĐang được gắn cho máy: ${dupName}${dupAsset}${dupDept}\n\nVui lòng kiểm tra lại tem UPS hoặc xóa mã ở máy cũ trước khi gán cho máy mới.`);
+    }
+
     function assignUps(machineId, upsCode) {
       const m = state.machines.find(x => x.id === machineId);
-      if (!m) return;
-      m.UPS = upsCode;
+      if (!m) return false;
+      const cleanUps = String(upsCode || '').trim();
+      if (!cleanUps) return false;
+
+      // Chặn trùng Serial UPS giữa các máy tính (không phân biệt hoa/thường & khoảng trắng)
+      const dup = findDuplicateUpsMachine(cleanUps, machineId);
+      if (dup) {
+        notifyDuplicateUps(cleanUps, dup);
+        return false;
+      }
+
+      m.UPS = cleanUps;
       m.updatedAt = new Date().toISOString();
-      updateSmartPrefix(upsCode);
+      updateSmartPrefix(cleanUps);
       playBeepTone();
       saveAppState();
       updateKPIs();
       renderMachineList();
-      showToast(`Đã gán UPS: ${upsCode} cho ${m.Hostname}`);
-      syncUpsToCloud(m.Hostname, upsCode, m.MaTaiSan, m.TenKhoa, m.TenNhanVien);
+      showToast(`Đã gán UPS: ${cleanUps} cho ${m.Hostname}`);
+      syncUpsToCloud(m.Hostname, cleanUps, m.MaTaiSan, m.TenKhoa, m.TenNhanVien);
+      return true;
     }
 
     function clearUps(machineId) {
@@ -3083,11 +3133,16 @@
       const clean = barcodeText.trim();
       if (!clean) return;
 
-      updateSmartPrefix(clean);
-      playBeepTone();
       closeScannerModal();
 
       if (state.activeScanTargetId === 'NEW_DEVICE') {
+        const dup = findDuplicateUpsMachine(clean, '');
+        if (dup) {
+          notifyDuplicateUps(clean, dup);
+          return;
+        }
+        updateSmartPrefix(clean);
+        playBeepTone();
         document.getElementById('add-ups').value = clean;
         showToast(`Đã nhận diện mã UPS: ${clean}`);
       } else if (state.activeScanTargetId) {
@@ -3129,6 +3184,14 @@
       if (!dept) {
         alert('Vui lòng chọn Khoa / Phòng!');
         return;
+      }
+      if (ups) {
+        const dup = findDuplicateUpsMachine(ups, '');
+        if (dup) {
+          notifyDuplicateUps(ups, dup);
+          document.getElementById('add-ups').focus();
+          return;
+        }
       }
 
       const newId = 'CUSTOM-' + Date.now();
