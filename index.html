@@ -658,6 +658,41 @@
       border-left: 4px solid var(--red-clinical);
       background: #FFFBFB;
     }
+    .winkey-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-hairline);
+    }
+    .winkey-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E40AF;
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      word-break: break-all;
+      flex: 1;
+      min-width: 0;
+    }
+    .btn-winkey {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      color: #1D4ED8;
+    }
+    .btn-winkey:hover {
+      background: #DBEAFE;
+      border-color: #93C5FD;
+    }
 
     /* ==========================================================================
        SECTION HEADER & MACHINE CARDS
@@ -1460,7 +1495,7 @@
       <div class="scanner-header">
         <div class="scanner-title">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-          <span>Quét Mã Vạch Serial UPS</span>
+          <span id="scanner-modal-title">Quét Mã Vạch Serial UPS</span>
         </div>
         <button class="scanner-ctrl-btn" onclick="closeScannerModal()">Đóng (✕)</button>
       </div>
@@ -1485,7 +1520,7 @@
       <div class="scanner-footer" style="flex-direction: column; gap: 10px;">
         <div id="scanner-target-info" style="color: #FFFFFF; font-size: 12px; font-weight: 600; width: 100%; display: flex; justify-content: space-between; align-items: center;">
           <span>Mục tiêu: <span id="scanner-target-host" style="color: #60A5FA; font-family: var(--font-mono);">---</span></span>
-          <span style="font-size: 11px; color: #94A3B8; font-weight: 500;">Giữ cách tem 15-20cm • Thử 1.5x / 2x</span>
+          <span id="scanner-modal-hint" style="font-size: 11px; color: #94A3B8; font-weight: 500;">Giữ cách tem 15-20cm • Thử 1.5x / 2x</span>
         </div>
         <div style="display: flex; gap: 8px; width: 100%; justify-content: space-between; flex-wrap: wrap;">
           <button type="button" class="scanner-ctrl-btn" id="btn-snap-live-frame" onclick="captureLiveFrameAndScan()" title="Chụp khung hình nét đang hiển thị để nhận diện Barcode + OCR ngay" style="background: rgba(5, 150, 105, 0.85); border-color: #10B981; flex: 1; justify-content: center; white-space: nowrap;">
@@ -1608,6 +1643,7 @@
       statusFilter: 'all',   // 'all', 'pending', 'done', 'deleted'
       searchQuery: '',
       activeScanTargetId: null,
+      scanMode: 'ups',       // 'ups' or 'winkey'
       isFlashOn: false,
       lastUpsPrefix: null
     };
@@ -1788,6 +1824,11 @@
                 m.UPS = newUps;
                 updatedCount++;
               }
+              const newWk = (sm.WinKey !== undefined && sm.WinKey !== null) ? String(sm.WinKey).trim() : '';
+              if ((m.WinKey || '') !== newWk) {
+                m.WinKey = newWk;
+                updatedCount++;
+              }
               if (sm.updatedAt !== undefined) m.updatedAt = sm.updatedAt;
             }
           });
@@ -1832,6 +1873,7 @@
                 CPU: cpuStr || (isU5Sheet ? 'Ultra 5 (Thực địa)' : 'Máy thường (Thực địa)'),
                 DiaChiMAC: sm.DiaChiMAC || '',
                 UPS: sm.UPS || '',
+                WinKey: sm.WinKey || '',
                 isUltra5: isU5Sheet,
                 isSyncedFromAsset: Boolean(aKey),
                 isCustom: !aKey,
@@ -2009,6 +2051,7 @@
             const sheetUps = (sm.UPS !== undefined && sm.UPS !== null) ? String(sm.UPS).trim() : '';
             if (match) {
               match.UPS = sheetUps;
+              if (sm.WinKey !== undefined) match.WinKey = String(sm.WinKey || '').trim();
               if (sm.updatedAt !== undefined) match.updatedAt = sm.updatedAt;
             } else if (!kAsset && kHost) {
               const cpuStr = String(sm.CPU || '').trim();
@@ -2541,14 +2584,15 @@
         list = list.filter(m => m.UPS && m.UPS.trim());
       }
 
-      // 4. Search query (Vietnamese accent-insensitive: Hostname, NV, Mã TS, Serial UPS)
+      // 4. Search query (Vietnamese accent-insensitive: Hostname, NV, Mã TS, Serial UPS, Key Win)
       if (qNorm) {
         list = list.filter(m => {
           const h = normalizeSearchText(m.Hostname);
           const nv = normalizeSearchText(m.TenNhanVien);
           const ts = normalizeSearchText(m.MaTaiSan);
           const u = normalizeSearchText(m.UPS);
-          return h.includes(qNorm) || nv.includes(qNorm) || ts.includes(qNorm) || u.includes(qNorm);
+          const wk = normalizeSearchText(m.WinKey);
+          return h.includes(qNorm) || nv.includes(qNorm) || ts.includes(qNorm) || u.includes(qNorm) || wk.includes(qNorm);
         });
       }
 
@@ -2637,6 +2681,32 @@
                   </button>
                   <input type="text" class="quick-input" id="quick-input-${m.id}" placeholder="Gõ 4 số đuôi..." onkeydown="onQuickInputKeyDown(event, '${m.id}')">
                   <button class="btn btn-primary btn-sm" onclick="saveQuickInput('${m.id}')">Lưu</button>
+                </div>
+              `}
+            </div>
+
+            <div class="winkey-row">
+              ${(m.WinKey && m.WinKey.trim()) ? `
+                <div class="winkey-box" title="Key Windows bản quyền">
+                  <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  <span>Key Win: <strong>${m.WinKey}</strong></span>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="copyWinKey('${m.id}')" title="Copy Key Windows">Copy</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="editWinKeyPrompt('${m.id}')" title="Sửa Key Windows">Sửa</button>
+                  <button type="button" class="btn btn-outline btn-sm" style="color:var(--red-clinical);" onclick="clearWinKey('${m.id}')" title="Xóa Key Windows">✕</button>
+                </div>
+              ` : `
+                <span style="font-size:11.5px; color:var(--text-muted); font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                  <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  Key Windows: <em style="font-weight:400;">Chưa có</em>
+                </span>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                  <button type="button" class="btn btn-outline btn-sm btn-winkey" onclick="scanWinKeyFor('${m.id}', '${m.Hostname}')" title="Quét mã QR từ Hien_QR_Key_Windows.bat">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+                    Quét Key Win
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="editWinKeyPrompt('${m.id}')" title="Nhập tay Key Windows">Nhập</button>
                 </div>
               `}
             </div>
@@ -2960,6 +3030,113 @@
     }
 
     // =========================================================================
+    // WINDOWS PRODUCT KEY MANAGEMENT & QR SYNC
+    // =========================================================================
+    function normalizeWinKey(raw) {
+      const s = String(raw || '').toUpperCase().trim();
+      const m = s.match(/([A-Z0-9]{5})[-\s]?([A-Z0-9]{5})[-\s]?([A-Z0-9]{5})[-\s]?([A-Z0-9]{5})[-\s]?([A-Z0-9]{5})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}-${m[4]}-${m[5]}`;
+      return s;
+    }
+
+    async function syncWinKeyToCloud(hostname, winKey, assetCode, dept, user, cpu) {
+      setSyncStatus('Đang đồng bộ...', true);
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(() => { setSyncStatus('Đồng bộ', false); showToast('Đã lưu Key Windows lên Google Sheet!'); })
+          .withFailureHandler(() => { setSyncStatus('Đồng bộ', false); showToast('Chưa đồng bộ được Sheet — đã lưu Offline', 'warn'); })
+          .serverUpdateWinKey(hostname, winKey || '', assetCode || '', dept || '', user || '', cpu || '');
+        return;
+      }
+      const payload = JSON.stringify({
+        action: 'update_winkey',
+        hostname: hostname,
+        winKey: winKey || '',
+        assetCode: assetCode || '',
+        dept: dept || '',
+        user: user || '',
+        cpu: cpu || ''
+      });
+      try {
+        await fetch(SCRIPT_URL, { method: 'POST', mode: 'cors', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload });
+        setSyncStatus('Đồng bộ', false);
+        showToast('Đã lưu Key Windows lên Google Sheet!');
+      } catch (err) {
+        try {
+          await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload });
+          setSyncStatus('Đồng bộ', false);
+          showToast('Đã lưu Key Windows lên Google Sheet!');
+        } catch (e2) {
+          setSyncStatus('Đồng bộ', false);
+          showToast('Không có mạng — đã lưu Key Windows Offline', 'warn');
+        }
+      }
+    }
+
+    function assignWinKey(machineId, rawKey) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return false;
+      const cleanKey = normalizeWinKey(rawKey);
+      if (!cleanKey) return false;
+      m.WinKey = cleanKey;
+      m.updatedAt = new Date().toISOString();
+      playBeepTone();
+      saveAppState();
+      renderMachineList();
+      showToast(`Đã lưu Key Win cho ${m.Hostname}!`);
+      syncWinKeyToCloud(m.Hostname, cleanKey, m.MaTaiSan, m.TenKhoa, m.TenNhanVien, m.CPU);
+      return true;
+    }
+
+    function editWinKeyPrompt(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const cur = m.WinKey || '';
+      const val = prompt(`Nhập Key Windows (25 ký tự) cho máy ${m.Hostname}:`, cur);
+      if (val !== null && val.trim()) {
+        assignWinKey(machineId, val.trim());
+      }
+    }
+
+    function clearWinKey(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m) return;
+      if (confirm(`Xóa Key Windows của máy ${m.Hostname}?`)) {
+        m.WinKey = '';
+        saveAppState();
+        renderMachineList();
+        showToast(`Đã xóa Key Windows của ${m.Hostname}`);
+        syncWinKeyToCloud(m.Hostname, '', m.MaTaiSan, m.TenKhoa, m.TenNhanVien, m.CPU);
+      }
+    }
+
+    function copyWinKey(machineId) {
+      const m = state.machines.find(x => x.id === machineId);
+      if (!m || !m.WinKey) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(m.WinKey).then(() => showToast(`Đã copy Key: ${m.WinKey}`));
+      } else {
+        prompt('Copy Key Windows:', m.WinKey);
+      }
+    }
+
+    function scanWinKeyFor(machineId, hostname) {
+      state.scanMode = 'winkey';
+      state.activeScanTargetId = machineId;
+      const targetHostEl = document.getElementById('scanner-target-host');
+      if (targetHostEl) targetHostEl.textContent = hostname || 'Thiết bị';
+      const titleEl = document.getElementById('scanner-modal-title');
+      if (titleEl) titleEl.textContent = 'Quét QR Key Windows';
+      const hintEl = document.getElementById('scanner-modal-hint');
+      if (hintEl) hintEl.textContent = 'Đưa vào mã QR từ Hien_QR_Key_Windows.bat';
+      if (isIOS && isInGasIframe) {
+        triggerNativeCamera(machineId, hostname);
+      } else {
+        openScannerModal();
+      }
+    }
+
+    // =========================================================================
     // ZXING-C++ WEBASSEMBLY ENGINE & IMAGE ENHANCEMENT PIPELINE
     // =========================================================================
     let nativeScannerInstance = null;
@@ -3159,6 +3336,11 @@
     // Only in iOS Google Apps Script cross-origin iframe we must fallback to file input (triggerNativeCamera).
     // On independent HTTPS domain (GitHub Pages, custom domain, localhost) or Android, open smooth Live Camera (startLiveScannerFor)!
     function scanBarcodeSmart(machineId, hostname) {
+      state.scanMode = 'ups';
+      const titleEl = document.getElementById('scanner-modal-title');
+      if (titleEl) titleEl.textContent = 'Quét Mã Vạch Serial UPS';
+      const hintEl = document.getElementById('scanner-modal-hint');
+      if (hintEl) hintEl.textContent = 'Giữ cách tem 15-20cm • Thử 1.5x / 2x';
       if (isIOS && isInGasIframe) {
         triggerNativeCamera(machineId, hostname);
       } else {
@@ -3359,8 +3541,9 @@
       const resLabel = (video.videoWidth && video.videoHeight) ? `${video.videoWidth}×${video.videoHeight}` : 'HD';
       setScannerStatus(wasmReady ? `⚡ ZXing C++ • ${resLabel} • Đưa tem vào khung` : `Đang quét • ${resLabel}`);
 
-      // Non-blocking Auto-Flash (strictly when device reports caps.torch === true so it NEVER stalls iOS camera!)
+      // Non-blocking Auto-Flash (ONLY for UPS paper labels — OFF for Windows Key monitor QR to avoid screen glare!)
       setTimeout(() => {
+        if (state.scanMode === 'winkey') return;
         if (!liveVideoTrack || !modal.classList.contains('open')) return;
         try {
           const caps = (typeof liveVideoTrack.getCapabilities === 'function') ? liveVideoTrack.getCapabilities() : null;
@@ -3400,35 +3583,36 @@
           // - minLineCount: 1 (catches thin/slightly tilted Code128 on first clean scanline — Code128 has mandatory Mod-103 checksum!)
           // - Alternates LocalAverage (shadows) & GlobalHistogram (blur/glare) binarizers
           // - 50% crisp 0° frames + lightweight ±8°/±16° tilt sweep
-          const LIVE_ANGLES = [0, 0, -8, 0, 8, 0, -16, 16];
+          const isWinKeyMode = (state.scanMode === 'winkey');
+          const LIVE_ANGLES = isWinKeyMode ? [0] : [0, 0, -8, 0, 8, 0, -16, 16];
           const tiltAngle = LIVE_ANGLES[frameIdx % LIVE_ANGLES.length];
           const digZoom = (!liveSupportsHardwareZoom && liveZoomLevel > 1) ? liveZoomLevel : 1;
           const isWidePass = (frameIdx % 8 === 7);
-          const roiWFrac = (isWidePass ? 0.94 : 0.86) / digZoom;
-          const roiHFrac = (tiltAngle !== 0 ? 0.44 : (isWidePass ? 0.54 : 0.30)) / digZoom;
+          const roiWFrac = (isWinKeyMode ? 0.85 : (isWidePass ? 0.94 : 0.86)) / digZoom;
+          const roiHFrac = (isWinKeyMode ? 0.72 : (tiltAngle !== 0 ? 0.44 : (isWidePass ? 0.54 : 0.30))) / digZoom;
 
           const sw = Math.max(120, Math.round(vw * Math.min(1, roiWFrac)));
           const sh = Math.max(70, Math.round(vh * Math.min(1, roiHFrac)));
           const sx = Math.round((vw - sw) / 2);
           const sy = Math.round((vh - sh) / 2);
 
-          const targetW = tiltAngle !== 0 ? Math.min(960, Math.max(820, sw)) : Math.min(1200, Math.max(960, sw));
+          const targetW = isWinKeyMode ? Math.min(900, Math.max(700, sw)) : (tiltAngle !== 0 ? Math.min(960, Math.max(820, sw)) : Math.min(1200, Math.max(960, sw)));
           const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 28);
           let hit = null;
 
           if (wasmReady && typeof ZXingWASM !== 'undefined') {
             // Skip heavy JS sharpen on 7/8 frames so C++ SIMD binarizers run at max FPS!
-            const useEnhanced = (frameIdx % 8 === 1);
+            const useEnhanced = (!isWinKeyMode && frameIdx % 8 === 1);
             const scanData = useEnhanced ? stretchAndSharpenImageData(region.idata, 1.4) : region.idata;
             const binarizerMode = (frameIdx % 2 === 0) ? 'LocalAverage' : 'GlobalHistogram';
             const results = await ZXingWASM.readBarcodes(scanData, {
               tryHarder: true,
               tryRotate: tiltAngle === 0,
               tryInvert: false,
-              tryDownscale: false,
+              tryDownscale: isWinKeyMode,
               minLineCount: 1,
               binarizer: binarizerMode,
-              formats: ZXING_LIVE_FORMATS,
+              formats: isWinKeyMode ? ['QRCode', 'Code128'] : ZXING_LIVE_FORMATS,
               maxNumberOfSymbols: 2
             });
             hit = pickBestBarcodeHit(results);
@@ -4014,6 +4198,11 @@
       if (!clean) return;
 
       closeScannerModal();
+
+      if (state.scanMode === 'winkey' && state.activeScanTargetId) {
+        assignWinKey(state.activeScanTargetId, clean);
+        return;
+      }
 
       if (state.activeScanTargetId === 'NEW_DEVICE') {
         const dup = findDuplicateUpsMachine(clean, '');
