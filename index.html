@@ -1600,7 +1600,15 @@
       const icon = document.getElementById('asset-sync-icon');
       if (btn) btn.disabled = !!isBusy;
       if (txt) txt.textContent = isBusy ? 'Đang kéo Asset...' : 'Đồng bộ Asset';
-      if (icon) icon.style.animation = isBusy ? 'spinSync 0.9s linear infinite' : '';
+      if (icon) {
+        if (isBusy) {
+          icon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
+          icon.style.animation = 'spinSync 0.85s linear infinite';
+        } else {
+          icon.innerHTML = '<path d="M8 17l4 4 4-4"/><path d="M12 12v9"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/>';
+          icon.style.animation = '';
+        }
+      }
     }
 
     async function syncFromAsset() {
