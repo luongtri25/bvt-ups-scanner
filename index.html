@@ -3095,6 +3095,21 @@
         console.warn('Video play warning:', e);
       }
 
+      // Auto-enable Flash (torch) by default when opening scanner (great for dark under-desk UPS labels)
+      if (liveVideoTrack) {
+        try {
+          const caps = (typeof liveVideoTrack.getCapabilities === 'function') ? liveVideoTrack.getCapabilities() : null;
+          if (!caps || caps.torch !== false) {
+            await liveVideoTrack.applyConstraints({ advanced: [{ torch: true }] });
+            state.isFlashOn = true;
+            if (flashBtn) flashBtn.classList.add('active');
+            if (flashText) flashText.textContent = 'Tắt Flash';
+          }
+        } catch (torchErr) {
+          console.log('Auto-flash not supported on this device/browser:', torchErr);
+        }
+      }
+
       const wasmReady = await wasmPromise;
       const resLabel = (video.videoWidth && video.videoHeight) ? `${video.videoWidth}×${video.videoHeight}` : 'HD';
       setScannerStatus(wasmReady ? `⚡ ZXing C++ • ${resLabel} • Đưa tem vào khung` : `Đang quét • ${resLabel}`);
