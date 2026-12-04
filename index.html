@@ -1389,7 +1389,7 @@
       <div class="toolbar-grid">
         <div class="search-box">
           <svg class="svg-icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="input-search" class="search-input" placeholder="Tìm nhanh Hostname, NV, Mã TS, UPS, Khoa..." oninput="onSearchChange()">
+          <input type="text" id="input-search" class="search-input" placeholder="Tìm nhanh Hostname, NV, Mã TS, Serial UPS..." oninput="onSearchChange()">
           <button type="button" id="btn-clear-search" class="search-clear-btn" onclick="clearMainSearch()" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">✕</button>
         </div>
 
@@ -2364,7 +2364,7 @@
         list = list.filter(m => m.UPS && m.UPS.trim());
       }
 
-      // 4. Search query (Vietnamese accent-insensitive)
+      // 4. Search query (Vietnamese accent-insensitive: Hostname, NV, Mã TS, Serial UPS)
       const qNorm = normalizeSearchText(q);
       if (qNorm) {
         list = list.filter(m => {
@@ -2372,8 +2372,7 @@
           const nv = normalizeSearchText(m.TenNhanVien);
           const ts = normalizeSearchText(m.MaTaiSan);
           const u = normalizeSearchText(m.UPS);
-          const k = normalizeSearchText(m.TenKhoa);
-          return h.includes(qNorm) || nv.includes(qNorm) || ts.includes(qNorm) || u.includes(qNorm) || k.includes(qNorm);
+          return h.includes(qNorm) || nv.includes(qNorm) || ts.includes(qNorm) || u.includes(qNorm);
         });
       }
 
