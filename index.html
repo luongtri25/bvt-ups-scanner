@@ -3275,24 +3275,24 @@
         console.warn('Video play warning:', e);
       }
 
-      // Auto-enable Flash (torch) by default when opening scanner (great for dark under-desk UPS labels)
-      if (liveVideoTrack) {
-        try {
-          const caps = (typeof liveVideoTrack.getCapabilities === 'function') ? liveVideoTrack.getCapabilities() : null;
-          if (!caps || caps.torch !== false) {
-            await liveVideoTrack.applyConstraints({ advanced: [{ torch: true }] });
-            state.isFlashOn = true;
-            if (flashBtn) flashBtn.classList.add('active');
-            if (flashText) flashText.textContent = 'Tắt Flash';
-          }
-        } catch (torchErr) {
-          console.log('Auto-flash not supported on this device/browser:', torchErr);
-        }
-      }
-
       const wasmReady = await wasmPromise;
       const resLabel = (video.videoWidth && video.videoHeight) ? `${video.videoWidth}×${video.videoHeight}` : 'HD';
       setScannerStatus(wasmReady ? `⚡ ZXing C++ • ${resLabel} • Đưa tem vào khung` : `Đang quét • ${resLabel}`);
+
+      // Non-blocking Auto-Flash (strictly when device reports caps.torch === true so it NEVER stalls iOS camera!)
+      setTimeout(() => {
+        if (!liveVideoTrack || !modal.classList.contains('open')) return;
+        try {
+          const caps = (typeof liveVideoTrack.getCapabilities === 'function') ? liveVideoTrack.getCapabilities() : null;
+          if (caps && caps.torch === true) {
+            liveVideoTrack.applyConstraints({ advanced: [{ torch: true }] }).then(() => {
+              state.isFlashOn = true;
+              if (flashBtn) flashBtn.classList.add('active');
+              if (flashText) flashText.textContent = 'Tắt Flash';
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }, 350);
 
       // Start fast non-blocking live frame decoding loop
       let nativeLiveDetector = null;
@@ -3315,26 +3315,26 @@
           const vh = video.videoHeight;
           const frameIdx = liveFrameCounter++;
 
-          // Calculate crop ROI + multi-angle tilt sweep (±9°, ±18°, ±28°) so tilted 1D barcodes lock on automatically!
-          const LIVE_ANGLES = [0, 0, -9, 9, -18, 18, -28, 28];
+          // 50% fast 0° frames (instant lock) + lightweight ±10°/±20° tilt frames (never lags mobile CPU!)
+          const LIVE_ANGLES = [0, 0, -10, 0, 10, 0, -20, 20];
           const tiltAngle = LIVE_ANGLES[frameIdx % LIVE_ANGLES.length];
           const digZoom = (!liveSupportsHardwareZoom && liveZoomLevel > 1) ? liveZoomLevel : 1;
-          const isWidePass = (tiltAngle !== 0) || (frameIdx % 4 === 3);
+          const isWidePass = (frameIdx % 4 === 3);
           const roiWFrac = (isWidePass ? 0.96 : 0.92) / digZoom;
-          const roiHFrac = (tiltAngle !== 0 ? 0.72 : (isWidePass ? 0.78 : 0.48)) / digZoom;
+          const roiHFrac = (tiltAngle !== 0 ? 0.56 : (isWidePass ? 0.72 : 0.46)) / digZoom;
 
           const sw = Math.max(120, Math.round(vw * Math.min(1, roiWFrac)));
           const sh = Math.max(80, Math.round(vh * Math.min(1, roiHFrac)));
           const sx = Math.round((vw - sw) / 2);
           const sy = Math.round((vh - sh) / 2);
 
-          // Target width 1320px ensures dense 16-char Code128 has >= 3.5px per module!
-          const targetW = tiltAngle !== 0 ? Math.min(1250, Math.max(1050, sw)) : Math.min(1400, Math.max(1150, sw));
-          const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 40);
+          // Fast high-res 0° (1250px) + lightweight tilted (920px) keeps smooth FPS on iPhone!
+          const targetW = tiltAngle !== 0 ? Math.min(960, Math.max(820, sw)) : Math.min(1320, Math.max(1100, sw));
+          const region = drawRotatedRegionWithPadding(video, sx, sy, sw, sh, targetW, tiltAngle, 36);
           let hit = null;
 
           if (wasmReady && typeof ZXingWASM !== 'undefined') {
-            const useEnhanced = (frameIdx % 2 === 1);
+            const useEnhanced = (tiltAngle === 0 && frameIdx % 2 === 1);
             const scanData = useEnhanced ? stretchAndSharpenImageData(region.idata, 1.5) : region.idata;
             const results = await ZXingWASM.readBarcodes(scanData, {
               tryHarder: true,
