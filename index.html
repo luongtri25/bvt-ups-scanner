@@ -1029,13 +1029,13 @@
         </div>
       </div>
       <div class="header-pills">
-        <button class="status-pill" id="btn-sync-cloud" onclick="syncWithGoogleSheets(true)" title="Đồng bộ 2 chiều với Google Sheets" style="cursor: pointer; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); font-family: inherit;">
-          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+        <button class="status-pill" id="btn-sync-cloud" onclick="syncWithGoogleSheets(true)" title="Bấm để đồng bộ 2 chiều với Google Sheets" style="cursor: pointer; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35); font-family: inherit;">
+          <svg class="svg-icon svg-icon-sm" id="sync-status-icon" viewBox="0 0 24 24">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-          <span id="sync-status-text">🔄 Đồng Bộ Sheet</span>
+          <span id="sync-status-text">Đồng bộ Sheet</span>
         </button>
       </div>
     </div>
@@ -1305,25 +1305,43 @@
 
     function setSyncStatus(text, isBusy) {
       const el = document.getElementById('sync-status-text');
+      const btn = document.getElementById('btn-sync-cloud');
+      const icon = document.getElementById('sync-status-icon');
       if (el) {
         el.textContent = text;
       }
+      if (btn) {
+        btn.disabled = !!isBusy;
+        btn.style.opacity = isBusy ? '0.8' : '1';
+      }
+      if (icon) {
+        icon.style.animation = isBusy ? 'spinSync 0.9s linear infinite' : '';
+      }
     }
+
+    // Inject spinSync keyframes once
+    (function() {
+      const st = document.createElement('style');
+      st.textContent = '@keyframes spinSync { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+      document.head.appendChild(st);
+    })();
 
     // Update single machine UPS to Cloud (Google Sheets)
     async function syncUpsToCloud(hostname, ups) {
-      setSyncStatus('Đang lưu Sheet...', true);
+      setSyncStatus('Đang đồng bộ...', true);
 
       // Method A: Native Google Apps Script execution inside Web App iframe
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
           .withSuccessHandler(function(res) {
             console.log('GAS sync response:', res);
-            setSyncStatus('Đã đồng bộ Sheet ✓', false);
+            setSyncStatus('Đồng bộ Sheet', false);
+            showToast('Đồng bộ Sheet thành công!');
           })
           .withFailureHandler(function(err) {
             console.warn('GAS sync error:', err);
-            setSyncStatus('Lỗi đồng bộ Sheet', false);
+            setSyncStatus('Đồng bộ Sheet', false);
+            showToast('Chưa đồng bộ được Sheet — đã lưu Offline trên máy');
           })
           .serverUpdateUps(hostname, ups);
         return;
@@ -1339,7 +1357,8 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payload
         });
-        setSyncStatus('Đã đồng bộ Sheet ✓', false);
+        setSyncStatus('Đồng bộ Sheet', false);
+        showToast('Đồng bộ Sheet thành công!');
       } catch (err) {
         console.warn('Direct CORS POST failed, trying no-cors fallback:', err);
         try {
@@ -1351,10 +1370,12 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: payload
           });
-          setSyncStatus('Đã gửi lên Sheet ✓', false);
+          setSyncStatus('Đồng bộ Sheet', false);
+          showToast('Đồng bộ Sheet thành công!');
         } catch (e2) {
           console.warn('Cloud sync error:', e2);
-          setSyncStatus('Đã lưu Offline', false);
+          setSyncStatus('Đồng bộ Sheet', false);
+          showToast('Không có mạng — đã lưu Offline trên máy');
         }
       }
     }
@@ -1362,60 +1383,64 @@
     // Full 2-Way Synchronization with Google Sheets
     async function syncWithGoogleSheets(isManual) {
       if (isManual) {
-        showToast('Đang kết nối & đồng bộ dữ liệu từ Google Sheets...');
+        showToast('Đang đồng bộ dữ liệu với Google Sheet...');
       }
-      setSyncStatus('Đang đồng bộ Sheet...', true);
+      setSyncStatus('Đang đồng bộ...', true);
 
       function applySheetData(sheetMachines) {
-        if (!Array.isArray(sheetMachines) || sheetMachines.length === 0) return;
-        const sheetMap = new Map();
-        sheetMachines.forEach(sm => {
-          const key = sm.Hostname || sm.id || sm.MaTaiSan;
-          if (key) sheetMap.set(String(key).trim().toUpperCase(), sm);
-        });
-
         let updatedCount = 0;
-        state.machines.forEach(m => {
-          const key = String(m.Hostname || m.id || m.MaTaiSan || '').trim().toUpperCase();
-          if (sheetMap.has(key)) {
-            const sm = sheetMap.get(key);
-            // 2-Way Sync: If UPS on Sheet is cleared/deleted or changed, sync directly into app!
-            const newUps = (sm.UPS !== undefined && sm.UPS !== null) ? String(sm.UPS).trim() : '';
-            if (m.UPS !== newUps) {
-              m.UPS = newUps;
+        if (Array.isArray(sheetMachines) && sheetMachines.length > 0) {
+          const sheetMap = new Map();
+          sheetMachines.forEach(sm => {
+            const key = sm.Hostname || sm.id || sm.MaTaiSan;
+            if (key) sheetMap.set(String(key).trim().toUpperCase(), sm);
+          });
+
+          state.machines.forEach(m => {
+            const key = String(m.Hostname || m.id || m.MaTaiSan || '').trim().toUpperCase();
+            if (sheetMap.has(key)) {
+              const sm = sheetMap.get(key);
+              // 2-Way Sync: If UPS on Sheet is cleared/deleted or changed, sync directly into app!
+              const newUps = (sm.UPS !== undefined && sm.UPS !== null) ? String(sm.UPS).trim() : '';
+              if (m.UPS !== newUps) {
+                m.UPS = newUps;
+                updatedCount++;
+              }
+              if (sm.updatedAt) m.updatedAt = sm.updatedAt;
+            }
+          });
+
+          // Append custom machines added on Sheet if any
+          sheetMachines.forEach(sm => {
+            const key = String(sm.Hostname || sm.id || sm.MaTaiSan || '').trim().toUpperCase();
+            if (key && !state.machines.some(x => String(x.Hostname || x.id || x.MaTaiSan || '').trim().toUpperCase() === key)) {
+              state.machines.push({
+                id: sm.MaTaiSan || sm.Hostname || `TS-${state.machines.length + 1}`,
+                MaTaiSan: sm.MaTaiSan || '',
+                Hostname: sm.Hostname || '',
+                TenKhoa: sm.TenKhoa || sm.dept || '',
+                TenNhanVien: sm.TenNhanVien || sm.user || '',
+                CPU: sm.CPU || '',
+                DiaChiMAC: sm.DiaChiMAC || '',
+                UPS: sm.UPS || '',
+                isUltra5: true,
+                isCustom: true,
+                updatedAt: sm.updatedAt || ''
+              });
               updatedCount++;
             }
-            if (sm.updatedAt) m.updatedAt = sm.updatedAt;
-          }
-        });
+          });
 
-        // Append custom machines added on Sheet if any
-        sheetMachines.forEach(sm => {
-          const key = String(sm.Hostname || sm.id || sm.MaTaiSan || '').trim().toUpperCase();
-          if (key && !state.machines.some(x => String(x.Hostname || x.id || x.MaTaiSan || '').trim().toUpperCase() === key)) {
-            state.machines.push({
-              id: sm.MaTaiSan || sm.Hostname || `TS-${state.machines.length + 1}`,
-              MaTaiSan: sm.MaTaiSan || '',
-              Hostname: sm.Hostname || '',
-              TenKhoa: sm.TenKhoa || sm.dept || '',
-              TenNhanVien: sm.TenNhanVien || sm.user || '',
-              CPU: sm.CPU || '',
-              DiaChiMAC: sm.DiaChiMAC || '',
-              UPS: sm.UPS || '',
-              isUltra5: true,
-              isCustom: true,
-              updatedAt: sm.updatedAt || ''
-            });
-            updatedCount++;
-          }
-        });
+          saveAppState();
+          updateKPIs();
+          renderMachineList();
+        }
 
-        saveAppState();
-        updateKPIs();
-        renderMachineList();
-        setSyncStatus('Đã đồng bộ Sheet ✓', false);
+        setSyncStatus('Đồng bộ Sheet', false);
         if (isManual) {
-          showToast(`Đồng bộ thành công! Đã cập nhật ${updatedCount} thiết bị từ Google Sheets.`);
+          showToast(updatedCount > 0
+            ? `Đồng bộ thành công! Đã cập nhật ${updatedCount} thiết bị từ Sheet.`
+            : 'Đồng bộ thành công! Dữ liệu đã mới nhất.');
         }
       }
 
@@ -1428,11 +1453,14 @@
               applySheetData(list);
             } catch (e) {
               console.error('Parse GAS sheet data error:', e);
+              setSyncStatus('Đồng bộ Sheet', false);
+              if (isManual) showToast('Lỗi đọc dữ liệu Google Sheet');
             }
           })
           .withFailureHandler(function(err) {
             console.warn('GAS fetch error:', err);
-            setSyncStatus('Lỗi đồng bộ Sheet', false);
+            setSyncStatus('Đồng bộ Sheet', false);
+            if (isManual) showToast('Không thể đồng bộ Google Sheet (đang lưu Offline)');
           })
           .serverGetUltra5Machines();
         return;
@@ -1454,9 +1482,9 @@
         }
       } catch (err) {
         console.warn('Sync from Sheet failed:', err);
-        setSyncStatus('Đã lưu Offline (Không có mạng)', false);
+        setSyncStatus('Đồng bộ Sheet', false);
         if (isManual) {
-          alert('Không thể kết nối đến Google Sheets. Ứng dụng vẫn hoạt động bình thường ở chế độ Offline!');
+          showToast('Không thể kết nối Google Sheet — đang chạy chế độ Offline');
         }
       }
     }
