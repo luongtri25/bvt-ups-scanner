@@ -1473,10 +1473,10 @@
             <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Chụp &amp; Đọc</span>
           </button>
-          <button type="button" class="scanner-ctrl-btn" onclick="triggerNativeCamera(state.activeScanTargetId)" title="Mở Camera gốc / Chọn ảnh từ thư viện để đọc Barcode + OCR" style="white-space: nowrap;">
+          <label for="native-cam-input" class="scanner-ctrl-btn" onclick="document.getElementById('native-cam-input').value='';" title="Mở Camera gốc / Chọn ảnh từ thư viện để đọc Barcode + OCR" style="white-space: nowrap; cursor: pointer;">
             <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <span>Ảnh / OCR</span>
-          </button>
+          </label>
           <button type="button" class="scanner-ctrl-btn" id="btn-toggle-flash" onclick="toggleFlashlight()">
             <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span id="flash-btn-text">Flash</span>
@@ -2930,19 +2930,25 @@
       }
     }
 
-    function renderCameraFallbackUI() {
+    function renderCameraFallbackUI(errReason) {
       const feedEl = document.getElementById('camera-feed-container');
-      setScannerStatus('Vui lòng dùng Chụp Ảnh / OCR');
+      const isStandalone = Boolean(window.navigator.standalone) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      setScannerStatus('Dùng Camera chụp ảnh iPhone (ZXing C++ & OCR)');
+      const hint = isStandalone
+        ? 'Chế độ Màn hình chính iPhone (PWA) bị iOS hạn chế Live Camera. Hãy bấm nút xanh bên dưới để chụp bằng Camera gốc iPhone, hoặc mở bằng Safari (Cài đặt → Safari → Camera → Cho phép).'
+        : 'Vui lòng cấp quyền Camera cho trình duyệt hoặc bấm nút bên dưới để chụp ảnh trực tiếp bằng Camera gốc.';
+      const errLine = errReason ? `<div style="font-size:10.5px; color:#FCA5A5; margin-bottom:10px; font-family:var(--font-mono);">${errReason}</div>` : '';
       if (feedEl) {
         feedEl.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:20px; text-align:center; color:#FFF;">
             <svg class="svg-icon svg-icon-lg" style="color:#F59E0B; width:36px; height:36px; margin-bottom:10px;" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">Trình duyệt hạn chế Live Camera</div>
-            <div style="font-size:11.5px; color:#94A3B8; margin-bottom:14px; max-width:280px; line-height:1.4;">Vui lòng chụp ảnh trực tiếp để nhận diện tự động bằng ZXing C++ &amp; OCR</div>
-            <button type="button" class="btn btn-emerald btn-sm" onclick="triggerNativeCamera(state.activeScanTargetId)" style="padding:9px 14px; font-weight:700;">
+            <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">Không mở được Live Camera</div>
+            <div style="font-size:11.5px; color:#CBD5E1; margin-bottom:10px; max-width:300px; line-height:1.45;">${hint}</div>
+            ${errLine}
+            <label for="native-cam-input" class="btn btn-emerald btn-sm" style="padding:10px 16px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;" onclick="document.getElementById('native-cam-input').value='';">
               <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              Chọn / Chụp Ảnh Barcode
-            </button>
+              Chụp Ảnh Camera iPhone
+            </label>
           </div>
         `;
       }
@@ -2966,27 +2972,39 @@
       setScannerStatus('Đang khởi động Camera HD & ZXing C++...');
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        renderCameraFallbackUI();
+        renderCameraFallbackUI('Trình duyệt không hỗ trợ getUserMedia');
         return;
       }
 
       // Start WASM engine warm-up concurrently with camera stream init
       const wasmPromise = initZxingWasm();
 
-      const constraintCandidates = [
-        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-        { video: { facingMode: 'environment' }, audio: false },
-        { video: true, audio: false }
-      ];
+      const isStandaloneIOS = isIOS && (Boolean(window.navigator.standalone) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+      const constraintCandidates = isStandaloneIOS
+        ? [
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            { video: { facingMode: 'environment' }, audio: false },
+            { video: true, audio: false }
+          ]
+        : [
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            { video: { facingMode: 'environment' }, audio: false },
+            { video: true, audio: false }
+          ];
 
       let stream = null;
+      let lastErrName = '';
       for (const c of constraintCandidates) {
         try {
           stream = await navigator.mediaDevices.getUserMedia(c);
           if (stream) break;
         } catch (err) {
+          lastErrName = (err && err.name) ? err.name : String(err || '');
           console.warn('getUserMedia fallback:', err);
+          if (lastErrName === 'NotAllowedError' || lastErrName === 'PermissionDeniedError' || lastErrName === 'SecurityError') {
+            break;
+          }
         }
       }
 
@@ -2997,7 +3015,7 @@
       }
 
       if (!stream) {
-        renderCameraFallbackUI();
+        renderCameraFallbackUI(lastErrName ? `Lỗi: ${lastErrName}` : '');
         return;
       }
 
@@ -3021,10 +3039,12 @@
       feed.innerHTML = '';
       const video = document.createElement('video');
       video.id = 'live-scanner-video';
-      video.setAttribute('playsinline', '');
-      video.setAttribute('muted', '');
-      video.setAttribute('autoplay', '');
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('webkit-playsinline', 'true');
+      video.setAttribute('muted', 'true');
+      video.setAttribute('autoplay', 'true');
       video.muted = true;
+      video.autoplay = true;
       video.playsInline = true;
       video.srcObject = stream;
       feed.appendChild(video);
