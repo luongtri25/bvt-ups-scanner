@@ -1054,6 +1054,20 @@
       border-radius: 12px;
       pointer-events: none;
       box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.48);
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+    .scanner-reticle.reticle-qr {
+      width: 210px;
+      height: 210px;
+      max-width: 210px;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .scanner-reticle.reticle-qr .reticle-corner {
+      border-color: #38BDF8;
+    }
+    .scanner-reticle.reticle-qr .scanner-laser {
+      background: #38BDF8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
     }
     .reticle-corner {
       position: absolute;
@@ -1518,8 +1532,10 @@
       </div>
 
       <div class="scanner-footer" style="flex-direction: column; gap: 10px;">
-        <div id="scanner-target-info" style="color: #FFFFFF; font-size: 12px; font-weight: 600; width: 100%; display: flex; justify-content: space-between; align-items: center;">
-          <span>Mục tiêu: <span id="scanner-target-host" style="color: #60A5FA; font-family: var(--font-mono);">---</span></span>
+        <div id="scanner-target-info" style="color: #FFFFFF; font-size: 12px; font-weight: 600; width: 100%; display: flex; flex-direction: column; gap: 3px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;">
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mục tiêu: <span id="scanner-target-host" style="color: #60A5FA; font-family: var(--font-mono);">---</span></span>
+          </div>
           <span id="scanner-modal-hint" style="font-size: 11px; color: #94A3B8; font-weight: 500;">Giữ cách tem 15-20cm • Thử 1.5x / 2x</span>
         </div>
         <div style="display: flex; gap: 8px; width: 100%; justify-content: space-between; flex-wrap: wrap;">
@@ -3128,7 +3144,9 @@
       const titleEl = document.getElementById('scanner-modal-title');
       if (titleEl) titleEl.textContent = 'Quét QR Key Windows';
       const hintEl = document.getElementById('scanner-modal-hint');
-      if (hintEl) hintEl.textContent = 'Đưa vào mã QR từ Hien_QR_Key_Windows.bat';
+      if (hintEl) hintEl.textContent = 'Quét mã QR hiển thị trên màn hình máy tính';
+      const reticleEl = document.querySelector('.scanner-reticle');
+      if (reticleEl) reticleEl.classList.add('reticle-qr');
       if (isIOS && isInGasIframe) {
         triggerNativeCamera(machineId, hostname);
       } else {
@@ -3341,6 +3359,8 @@
       if (titleEl) titleEl.textContent = 'Quét Mã Vạch Serial UPS';
       const hintEl = document.getElementById('scanner-modal-hint');
       if (hintEl) hintEl.textContent = 'Giữ cách tem 15-20cm • Thử 1.5x / 2x';
+      const reticleEl = document.querySelector('.scanner-reticle');
+      if (reticleEl) reticleEl.classList.remove('reticle-qr');
       if (isIOS && isInGasIframe) {
         triggerNativeCamera(machineId, hostname);
       } else {
@@ -3488,13 +3508,13 @@
       liveMediaStream = stream;
       liveVideoTrack = stream.getVideoTracks()[0] || null;
 
-      // Apply continuous autofocus + auto 1.5x hardware zoom (keeps phone at crisp 20cm focus distance with 2.2x more pixels per bar!)
+      // Apply continuous autofocus + auto 1.5x hardware zoom (ONLY for UPS small labels; keep 1x for large PC screen QR!)
       if (liveVideoTrack && typeof liveVideoTrack.getCapabilities === 'function') {
         try {
           const caps = liveVideoTrack.getCapabilities();
           if (caps && caps.zoom && caps.zoom.max > 1.05) {
             liveSupportsHardwareZoom = true;
-            if (caps.zoom.max >= 1.5 && caps.zoom.min <= 1.5) {
+            if (state.scanMode !== 'winkey' && caps.zoom.max >= 1.5 && caps.zoom.min <= 1.5) {
               await liveVideoTrack.applyConstraints({ advanced: [{ zoom: 1.5 }] }).then(() => {
                 liveZoomLevel = 1.5;
                 updateZoomPillsUI(1.5);
@@ -3539,7 +3559,8 @@
 
       const wasmReady = await wasmPromise;
       const resLabel = (video.videoWidth && video.videoHeight) ? `${video.videoWidth}×${video.videoHeight}` : 'HD';
-      setScannerStatus(wasmReady ? `⚡ ZXing C++ • ${resLabel} • Đưa tem vào khung` : `Đang quét • ${resLabel}`);
+      const scanPrompt = state.scanMode === 'winkey' ? 'Đưa mã QR vào khung vuông' : 'Đưa tem vào khung';
+      setScannerStatus(wasmReady ? `⚡ ZXing C++ • ${resLabel} • ${scanPrompt}` : `Đang quét • ${resLabel}`);
 
       // Non-blocking Auto-Flash (ONLY for UPS paper labels — OFF for Windows Key monitor QR to avoid screen glare!)
       setTimeout(() => {
