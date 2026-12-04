@@ -1676,11 +1676,25 @@
           });
 
           // 1B. Remove machines originally from Asset (have MaTaiSan, not manual custom) that were deleted on Asset
+          // Also deduplicate any old local manual custom machine whose Hostname now exists on Asset!
           if (data.assetMachines.length >= 100) {
+            const sheetCustomHosts = new Set();
+            if (Array.isArray(data.machines)) {
+              data.machines.forEach(sm => {
+                const sa = String(sm.MaTaiSan || sm.assetCode || '').trim();
+                const sh = String(sm.Hostname || '').trim().toUpperCase();
+                if (!sa && sh) sheetCustomHosts.add(sh);
+              });
+            }
             state.machines = state.machines.filter(m => {
-              if (m.isCustom && !m.MaTaiSan) return true; // Keep manual field-added machines
               const kAsset = String(m.MaTaiSan || '').trim().toUpperCase();
               const kHost = String(m.Hostname || '').trim().toUpperCase();
+              if (m.isCustom && !kAsset) {
+                // If this custom hostname now exists officially on Asset -> drop stale custom duplicate!
+                if (kHost && activeHostSet.has(kHost)) return false;
+                // Keep manual field machines that are on Sheet or still have a local UPS waiting to sync
+                return (kHost && sheetCustomHosts.has(kHost)) || Boolean((m.UPS || '').trim());
+              }
               const stillOnAsset = (kAsset && activeAssetSet.has(kAsset)) || (!kAsset && kHost && activeHostSet.has(kHost));
               if (!stillOnAsset) {
                 if (m.id) removedIds.add(m.id);
@@ -1694,7 +1708,7 @@
           try { localStorage.setItem(STORAGE_KEY + '_REMOVED', JSON.stringify(Array.from(removedIds))); } catch (e) {}
         }
 
-        // 2. Also apply latest Sheet UPS values (match by MaTaiSan first!)
+        // 2. Also apply latest Sheet UPS values AND pull any custom field machines added from other phones!
         if (Array.isArray(data.machines) && data.machines.length > 0) {
           data.machines.forEach(sm => {
             const kAsset = String(sm.MaTaiSan || sm.assetCode || '').trim().toUpperCase();
@@ -1704,6 +1718,24 @@
             if (match) {
               match.UPS = sheetUps;
               if (sm.updatedAt !== undefined) match.updatedAt = sm.updatedAt;
+            } else if (!kAsset && kHost) {
+              const newCustom = {
+                id: 'CUSTOM-' + kHost,
+                MaTaiSan: '',
+                Hostname: sm.Hostname || '',
+                TenMay: 'Máy mới thực địa',
+                TenKhoa: sm.TenKhoa || sm.dept || '',
+                TenNhanVien: sm.TenNhanVien || sm.user || '',
+                CPU: sm.CPU || 'Ultra 5 (Thực địa)',
+                DiaChiMAC: sm.DiaChiMAC || '',
+                UPS: sheetUps,
+                isUltra5: true,
+                isCustom: true,
+                updatedAt: sm.updatedAt || ''
+              };
+              state.machines.push(newCustom);
+              existingByHostNoAsset.set(kHost, newCustom);
+              localAdded++;
             }
           });
         }
