@@ -1772,6 +1772,23 @@
             }
           });
 
+          // Prune local custom machines & deleted Ultra 5 machines that are no longer on Google Sheet
+          if (sheetMachines.length >= 20) {
+            const beforeLen = state.machines.length;
+            state.machines = state.machines.filter(m => {
+              const aKey = String(m.MaTaiSan || '').trim().toUpperCase();
+              const hKey = String(m.Hostname || '').trim().toUpperCase();
+              if (m.isCustom && !aKey) {
+                return Boolean(hKey && sheetByHost.has(hKey));
+              }
+              if (m.isUltra5 && aKey) {
+                return sheetByAsset.has(aKey);
+              }
+              return true;
+            });
+            if (state.machines.length !== beforeLen) updatedCount++;
+          }
+
           // Append machines present on Sheet that aren't in local state yet (match by MaTaiSan first!)
           sheetMachines.forEach(sm => {
             const aKey = String(sm.MaTaiSan || sm.assetCode || '').trim().toUpperCase();
@@ -1840,11 +1857,12 @@
         return;
       }
 
-      // Method B: fetch ?api=1 with redirect follow
+      // Method B: fetch ?api=1 with redirect follow & cache-busting
       try {
-        const fetchUrl = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&api=1' : '?api=1');
+        const fetchUrl = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&api=1' : '?api=1') + '&_t=' + Date.now();
         const res = await fetch(fetchUrl, {
           method: 'GET',
+          cache: 'no-store',
           redirect: 'follow'
         });
         if (res.ok) {
@@ -1868,14 +1886,20 @@
       setSyncStatus(isBusy ? 'Đang đồng bộ...' : 'Đồng bộ', isBusy);
     }
 
-    async function syncFromAsset() {
+    async function syncFromAsset(isSilent) {
       setAssetSyncBusy(true);
-      showToast('Đang đồng bộ từ Asset & Google Sheet...');
+      if (!isSilent) {
+        showToast('Đang đồng bộ từ Asset & Google Sheet...');
+      }
 
       function applyAssetSyncResponse(data) {
         if (!data || !data.ok) {
           setAssetSyncBusy(false);
-          showToast('Lỗi đồng bộ Asset: ' + (data && data.error ? data.error : 'Không rõ nguyên nhân'));
+          if (!isSilent) {
+            showToast('Lỗi đồng bộ Asset: ' + (data && data.error ? data.error : 'Không rõ nguyên nhân'));
+          } else {
+            syncWithGoogleSheets(false);
+          }
           return;
         }
 
@@ -1940,8 +1964,8 @@
               if (m.isCustom && !kAsset) {
                 // If this custom hostname now exists officially on Asset -> drop stale custom duplicate!
                 if (kHost && activeHostSet.has(kHost)) return false;
-                // Keep manual field machines that are on Sheet or still have a local UPS waiting to sync
-                return (kHost && sheetCustomHosts.has(kHost)) || Boolean((m.UPS || '').trim());
+                // Keep manual field machines ONLY if they still exist on Google Sheet
+                return Boolean(kHost && sheetCustomHosts.has(kHost));
               }
               const stillOnAsset = (kAsset && activeAssetSet.has(kAsset)) || (!kAsset && kHost && activeHostSet.has(kHost));
               if (!stillOnAsset) {
@@ -1996,16 +2020,18 @@
         renderMachineList();
         setAssetSyncBusy(false);
 
-        const totalU5 = state.machines.filter(m => m.isUltra5).length;
-        const addedDisplay = Math.max(Number(data.addedCount || 0), localAdded);
-        const removedDisplay = Math.max(Number(data.removedCount || 0), localRemoved);
-        if (addedDisplay > 0 || removedDisplay > 0) {
-          const parts = [];
-          if (addedDisplay > 0) parts.push(`+${addedDisplay} mới`);
-          if (removedDisplay > 0) parts.push(`-${removedDisplay} đã xóa`);
-          showToast(`Đồng bộ Asset xong (${parts.join(', ')} • Tổng ${totalU5} Ultra 5)`);
-        } else {
-          showToast(`Đồng bộ Asset thành công! Dữ liệu đã mới nhất (${totalU5} máy Ultra 5)`);
+        if (!isSilent) {
+          const totalU5 = state.machines.filter(m => m.isUltra5).length;
+          const addedDisplay = Math.max(Number(data.addedCount || 0), localAdded);
+          const removedDisplay = Math.max(Number(data.removedCount || 0), localRemoved);
+          if (addedDisplay > 0 || removedDisplay > 0) {
+            const parts = [];
+            if (addedDisplay > 0) parts.push(`+${addedDisplay} mới`);
+            if (removedDisplay > 0) parts.push(`-${removedDisplay} đã xóa`);
+            showToast(`Đồng bộ Asset xong (${parts.join(', ')} • Tổng ${totalU5} Ultra 5)`);
+          } else {
+            showToast(`Đồng bộ Asset thành công! Dữ liệu đã mới nhất (${totalU5} máy Ultra 5)`);
+          }
         }
       }
 
@@ -2018,29 +2044,35 @@
               applyAssetSyncResponse(data);
             } catch (e) {
               setAssetSyncBusy(false);
-              showToast('Lỗi xử lý dữ liệu Asset');
+              if (!isSilent) showToast('Lỗi xử lý dữ liệu Asset');
+              else syncWithGoogleSheets(false);
             }
           })
           .withFailureHandler(function(err) {
             console.warn('GAS syncFromAsset error:', err);
             setAssetSyncBusy(false);
-            showToast('Không thể kết nối hệ thống Asset');
+            if (!isSilent) showToast('Không thể kết nối hệ thống Asset');
+            else syncWithGoogleSheets(false);
           })
           .serverSyncFromAsset();
         return;
       }
 
-      // Method B: HTTP GET ?api=sync_asset
+      // Method B: HTTP GET ?api=sync_asset with cache-busting
       try {
-        const syncUrl = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&api=sync_asset' : '?api=sync_asset');
-        const res = await fetch(syncUrl, { method: 'GET', redirect: 'follow' });
+        const syncUrl = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&api=sync_asset' : '?api=sync_asset') + '&_t=' + Date.now();
+        const res = await fetch(syncUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         applyAssetSyncResponse(data);
       } catch (err) {
         console.warn('syncFromAsset error:', err);
         setAssetSyncBusy(false);
-        showToast('Không thể kết nối hệ thống Asset — vui lòng kiểm tra mạng');
+        if (isSilent) {
+          syncWithGoogleSheets(false);
+        } else {
+          showToast('Không thể kết nối hệ thống Asset — vui lòng kiểm tra mạng');
+        }
       }
     }
 
@@ -3768,8 +3800,8 @@
       renderMachineList();
       // Pre-warm ZXing-C++ WASM module in background for instant first scan
       initZxingWasm();
-      // Auto sync 2-way with Google Sheets in background
-      syncWithGoogleSheets(false);
+      // Auto full 3-way sync (Asset -> Google Sheet -> App) silently on F5/load
+      syncFromAsset(true);
     });
   </script>
 
