@@ -162,7 +162,9 @@
     .hospital-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
 
     .hospital-emblem {
@@ -190,6 +192,7 @@
     .hospital-titles {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .hospital-name {
@@ -226,6 +229,8 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       color: #FFFFFF;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: all 0.2s;
     }
     .status-pill:hover {
@@ -970,10 +975,11 @@
       transform: translateX(-50%) translateY(100px);
       background: var(--navy-deep);
       color: #FFFFFF;
-      padding: 10px 20px;
+      padding: 10px 18px;
       border-radius: var(--radius-pill);
       font-size: 13px;
       font-weight: 600;
+      max-width: calc(100vw - 32px);
       box-shadow: var(--shadow-elevated);
       display: flex;
       align-items: center;
@@ -992,16 +998,68 @@
        MOBILE RESPONSIVENESS
        ========================================================================== */
     @media (max-width: 768px) {
-      .kpi-strip {
-        grid-template-columns: repeat(2, 1fr);
+      .header-inner {
+        padding: 9px 12px;
         gap: 8px;
+      }
+      .hospital-emblem {
+        width: 36px;
+        height: 36px;
+      }
+      .hospital-name {
+        font-size: 12.5px;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hospital-sub {
+        font-size: 11px;
+      }
+      .status-pill {
+        padding: 5px 9px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .app-main {
+        padding: 10px 12px;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .kpi-card {
+        padding: 8px 4px;
+        align-items: center;
+        text-align: center;
+      }
+      .kpi-header {
+        font-size: 9.5px;
+        justify-content: center;
+        margin-bottom: 2px;
+      }
+      .kpi-header svg {
+        display: none;
+      }
+      .kpi-value {
+        font-size: 18px;
+        line-height: 1.15;
+      }
+      .kpi-subtext {
+        display: none;
+      }
+      .panel {
+        padding: 12px;
+        margin-bottom: 12px;
       }
       .toolbar-grid {
         grid-template-columns: 1fr;
+        gap: 8px;
       }
       .action-buttons {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: 1fr 1.28fr 0.95fr;
         gap: 6px;
         width: 100%;
       }
@@ -1033,7 +1091,9 @@
 
   <!-- Toast Feedback -->
   <div id="toast" class="toast-pill">
-    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toast-icon-wrap" style="display:inline-flex;align-items:center;">
+      <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </span>
     <span id="toast-text">Đã cập nhật thành công</span>
   </div>
 
@@ -1068,16 +1128,16 @@
     <div class="kpi-strip">
       <div class="kpi-card">
         <div class="kpi-header">
-          <span>Máy Mới Ultra 5</span>
+          <span>Ultra 5</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         </div>
-        <div class="kpi-value" id="kpi-total-u5">72</div>
+        <div class="kpi-value" id="kpi-total-u5">79</div>
         <div class="kpi-subtext">Chip Intel Core Ultra 5 225</div>
       </div>
 
       <div class="kpi-card kpi-done">
         <div class="kpi-header">
-          <span>Đã Ghép Mã UPS</span>
+          <span>Đã có UPS</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         </div>
         <div class="kpi-value" id="kpi-done-u5">0</div>
@@ -1086,10 +1146,10 @@
 
       <div class="kpi-card kpi-pending">
         <div class="kpi-header">
-          <span>Chờ Quét UPS</span>
+          <span>Chờ quét</span>
           <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
-        <div class="kpi-value" id="kpi-pending-u5">72</div>
+        <div class="kpi-value" id="kpi-pending-u5">79</div>
         <div class="kpi-subtext">Cần hoàn tất thực địa</div>
       </div>
 
@@ -1136,7 +1196,7 @@
             Thêm Máy
           </button>
           <button class="btn btn-outline" id="btn-sync-asset" onclick="syncFromAsset()" title="Kéo danh sách máy tính mới nhất từ hệ thống asset.eheal.vn vào Sheet & App" style="color: #005293; border-color: #93C5FD; background: #EFF6FF;">
-            <svg class="svg-icon" id="asset-sync-icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <svg class="svg-icon" id="asset-sync-icon" viewBox="0 0 24 24"><path d="M8 17l4 4 4-4"/><path d="M12 12v9"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
             <span id="asset-sync-text">Đồng bộ Asset</span>
           </button>
           <a class="btn btn-outline" id="btn-open-sheet" href="https://docs.google.com/spreadsheets/d/13jw6r5NInZYoEDUbfOL0345JiF0oDZT2dk7vxBNHiWk/edit" target="_blank" rel="noopener noreferrer" title="Mở bảng Google Sheet quản lý dữ liệu UPS" style="text-decoration: none; color: #047857; border-color: #A7F3D0; background: #ECFDF5;">
@@ -1148,9 +1208,9 @@
 
       <!-- Quick Filter Status Chips -->
       <div class="chips-row">
-        <span class="filter-chip active" id="chip-status-all" onclick="setStatusFilter('all')">Tất cả trạng thái</span>
+        <span class="filter-chip active" id="chip-status-all" onclick="setStatusFilter('all')">Tất cả</span>
         <span class="filter-chip" id="chip-status-pending" onclick="setStatusFilter('pending')">Chưa có UPS</span>
-        <span class="filter-chip" id="chip-status-done" onclick="setStatusFilter('done')">Đã có Serial UPS</span>
+        <span class="filter-chip" id="chip-status-done" onclick="setStatusFilter('done')">Đã có UPS</span>
       </div>
     </div>
 
@@ -1316,11 +1376,30 @@
     }
 
     // Toast Message
-    function showToast(text) {
+    let toastHideTimer = null;
+    function showToast(text, type) {
       const t = document.getElementById('toast');
+      const iconWrap = document.getElementById('toast-icon-wrap');
       document.getElementById('toast-text').textContent = text;
+
+      const resolvedType = type || (
+        /^Đang\s/i.test(text) ? 'loading' :
+        /^(Lỗi|Không thể|Chưa |Không đọc)/i.test(text) ? 'warn' : 'success'
+      );
+
+      if (iconWrap) {
+        if (resolvedType === 'loading') {
+          iconWrap.innerHTML = '<svg class="svg-icon svg-icon-sm" style="animation: spinSync 0.85s linear infinite; color: #60A5FA;" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+        } else if (resolvedType === 'warn') {
+          iconWrap.innerHTML = '<svg class="svg-icon svg-icon-sm" style="color: #FBBF24;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+        } else {
+          iconWrap.innerHTML = '<svg class="svg-icon svg-icon-sm" style="color: #34D399;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        }
+      }
+
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2500);
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => t.classList.remove('show'), resolvedType === 'loading' ? 4500 : 2800);
     }
 
     // Google Sheets Cloud API Endpoint
