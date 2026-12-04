@@ -1092,6 +1092,51 @@
       box-shadow: 0 0 0 3px rgba(0, 103, 184, 0.12);
     }
 
+    .ultra5-toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .ultra5-toggle-box.checked {
+      border-color: var(--medical-blue);
+      background: #EFF6FF;
+    }
+    .ultra5-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ultra5-toggle-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--medical-blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ultra5-toggle-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ultra5-toggle-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
     .form-modal-footer {
       padding: 12px 18px;
       background: var(--bg-subtle);
@@ -1438,6 +1483,21 @@
         </div>
 
         <div class="form-group">
+          <label class="ultra5-toggle-box" id="add-ultra5-label" for="add-is-ultra5">
+            <div class="ultra5-toggle-left">
+              <input type="checkbox" id="add-is-ultra5" onchange="document.getElementById('add-ultra5-label').classList.toggle('checked', this.checked)">
+              <div>
+                <div class="ultra5-toggle-title">
+                  <span>Là máy mới Ultra 5</span>
+                  <span class="badge badge-u5">ULTRA 5</span>
+                </div>
+                <div class="ultra5-toggle-sub">Bỏ trống nếu là máy thường (không cộng vào nhóm Ultra 5)</div>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-group">
           <label class="form-label">Mã Serial UPS (*):</label>
           <div style="display: flex; gap: 8px; align-items: center;">
             <input type="text" id="add-ups" class="form-control" placeholder="Quét barcode hoặc gõ tay" style="font-family: var(--font-mono); font-weight: 700; flex: 1; min-width: 0;">
@@ -1587,7 +1647,7 @@
     })();
 
     // Update single machine UPS to Cloud (Google Sheets) — matched by MaTaiSan first!
-    async function syncUpsToCloud(hostname, ups, assetCode, dept, user) {
+    async function syncUpsToCloud(hostname, ups, assetCode, dept, user, cpu) {
       setSyncStatus('Đang đồng bộ...', true);
 
       // Method A: Native Google Apps Script execution inside Web App iframe
@@ -1603,7 +1663,7 @@
             setSyncStatus('Đồng bộ', false);
             showToast('Chưa đồng bộ được Sheet — đã lưu Offline trên máy');
           })
-          .serverUpdateUps(hostname, ups, assetCode || '', dept || '', user || '');
+          .serverUpdateUps(hostname, ups, assetCode || '', dept || '', user || '', cpu || '');
         return;
       }
 
@@ -1614,7 +1674,8 @@
         ups: ups,
         assetCode: assetCode || '',
         dept: dept || '',
-        user: user || ''
+        user: user || '',
+        cpu: cpu || ''
       });
       try {
         await fetch(SCRIPT_URL, {
@@ -1692,16 +1753,18 @@
               return false;
             });
             if ((aKey || hKey) && !exists) {
+              const cpuStr = String(sm.CPU || '').trim();
+              const isU5Sheet = /ultra\s*5/i.test(cpuStr) || (Boolean(aKey) && !/máy thường/i.test(cpuStr));
               state.machines.push({
                 id: sm.MaTaiSan || sm.assetCode || sm.Hostname || `TS-${state.machines.length + 1}`,
                 MaTaiSan: sm.MaTaiSan || sm.assetCode || '',
                 Hostname: sm.Hostname || '',
                 TenKhoa: sm.TenKhoa || sm.dept || '',
                 TenNhanVien: sm.TenNhanVien || sm.user || '',
-                CPU: sm.CPU || '',
+                CPU: cpuStr || (isU5Sheet ? 'Ultra 5 (Thực địa)' : 'Máy thường (Thực địa)'),
                 DiaChiMAC: sm.DiaChiMAC || '',
                 UPS: sm.UPS || '',
-                isUltra5: true,
+                isUltra5: isU5Sheet,
                 isSyncedFromAsset: Boolean(aKey),
                 isCustom: !aKey,
                 updatedAt: sm.updatedAt || ''
@@ -1873,6 +1936,8 @@
               match.UPS = sheetUps;
               if (sm.updatedAt !== undefined) match.updatedAt = sm.updatedAt;
             } else if (!kAsset && kHost) {
+              const cpuStr = String(sm.CPU || '').trim();
+              const isU5Sheet = /ultra\s*5/i.test(cpuStr);
               const newCustom = {
                 id: 'CUSTOM-' + kHost,
                 MaTaiSan: '',
@@ -1880,16 +1945,16 @@
                 TenMay: 'Máy mới thực địa',
                 TenKhoa: sm.TenKhoa || sm.dept || '',
                 TenNhanVien: sm.TenNhanVien || sm.user || '',
-                CPU: sm.CPU || 'Ultra 5 (Thực địa)',
+                CPU: cpuStr || (isU5Sheet ? 'Ultra 5 (Thực địa)' : 'Máy thường (Thực địa)'),
                 DiaChiMAC: sm.DiaChiMAC || '',
                 UPS: sheetUps,
-                isUltra5: true,
+                isUltra5: isU5Sheet,
                 isCustom: true,
                 updatedAt: sm.updatedAt || ''
               };
               state.machines.push(newCustom);
               existingByHostNoAsset.set(kHost, newCustom);
-              localAdded++;
+              if (isU5Sheet) localAdded++;
             }
           });
         }
@@ -3514,6 +3579,10 @@
       document.getElementById('add-host').value = '';
       document.getElementById('add-ups').value = '';
       document.getElementById('add-user').value = '';
+      const u5Chk = document.getElementById('add-is-ultra5');
+      const u5Lbl = document.getElementById('add-ultra5-label');
+      if (u5Chk) u5Chk.checked = false;
+      if (u5Lbl) u5Lbl.classList.remove('checked');
       if (state.selectedDept) {
         document.getElementById('add-dept').value = state.selectedDept;
       }
@@ -3532,6 +3601,7 @@
         ups = applySmartPrefix(ups);
       }
       const user = document.getElementById('add-user').value.trim();
+      const isU5 = Boolean(document.getElementById('add-is-ultra5')?.checked);
 
       if (!host) {
         alert('Vui lòng nhập Tên máy / Hostname!');
@@ -3551,16 +3621,17 @@
         }
       }
 
+      const cpuLabel = isU5 ? 'Ultra 5 (Thực địa)' : 'Máy thường (Thực địa)';
       const newId = 'CUSTOM-' + Date.now();
       const newMachine = {
         id: newId,
         MaTaiSan: '',
         Hostname: host,
-        TenMay: 'Máy mới thực địa',
+        TenMay: isU5 ? 'Máy mới Ultra 5 thực địa' : 'Máy mới thực địa',
         MaKhoa: '',
         TenKhoa: dept,
         DiaChiMAC: '',
-        CPU: 'Máy mới thực địa (Chờ up cấu hình)',
+        CPU: cpuLabel,
         RAM: '',
         OCung: '',
         HeDieuHanh: 'Windows 11',
@@ -3568,7 +3639,7 @@
         MaNV: '',
         ModelMay: '',
         UPS: ups,
-        isUltra5: true, // Mark as Ultra 5 by default so it shows in current batch
+        isUltra5: isU5,
         isCustom: true,
         updatedAt: new Date().toISOString()
       };
@@ -3576,11 +3647,15 @@
       state.machines.unshift(newMachine);
       saveAppState();
       updateKPIs();
-      renderMachineList();
+      if (!isU5 && state.scope === 'u5') {
+        setScope('all');
+      } else {
+        renderMachineList();
+      }
       closeAddModal();
       playBeepTone();
-      showToast(`Đã thêm máy mới: ${host} (${dept})`);
-      syncUpsToCloud(host, ups, '', dept, user);
+      showToast(`Đã thêm ${isU5 ? 'máy Ultra 5' : 'máy thường'}: ${host} (${dept})`);
+      syncUpsToCloud(host, ups, '', dept, user, cpuLabel);
     }
 
     // =========================================================================
