@@ -395,115 +395,195 @@
     .dept-kpi-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
     .dept-kpi-mini {
-      background: #F8FAFC;
+      background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
-      padding: 7px 8px;
-      text-align: center;
+      padding: 9px 10px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
+    .dept-kpi-mini::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--navy-deep);
+    }
+    .dept-kpi-mini.kpi-m-ups::before { background: var(--emerald-clinical); }
+    .dept-kpi-mini.kpi-m-key::before { background: var(--medical-blue); }
     .dept-kpi-mini-lbl {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       font-size: 10.5px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.3px;
       color: var(--text-muted);
       text-transform: uppercase;
     }
+    .dept-kpi-mini-lbl svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
     .dept-kpi-mini-val {
       font-family: var(--font-mono);
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--text-primary);
+      line-height: 1.25;
       margin-top: 2px;
     }
     .dept-kpi-mini-sub {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      color: #DC2626;
-      margin-top: 1px;
+      color: var(--text-muted);
     }
+    .dept-kpi-mini-sub.sub-ok { color: var(--emerald-text); }
+    .dept-kpi-mini-sub.sub-warn { color: var(--amber-text); }
+    .dept-kpi-mini-sub.sub-miss { color: var(--red-clinical); }
     .dept-filter-tabs {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
       margin-bottom: 10px;
     }
     .dept-ftab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       border: 1px solid var(--border-hairline);
-      background: #FFFFFF;
+      background: var(--bg-surface);
       color: var(--text-secondary);
       font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 9px;
+      padding: 5px 10px;
       border-radius: var(--radius-pill);
       cursor: pointer;
-      font-family: inherit;
+      font-family: var(--font-sans);
       transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .dept-ftab:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
     }
     .dept-ftab.active {
-      background: var(--teal-clinical);
-      border-color: var(--teal-clinical);
+      background: var(--navy-deep);
+      border-color: var(--navy-deep);
       color: #FFFFFF;
+    }
+    .dept-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dept-dot.d-none { background: var(--red-clinical); }
+    .dept-dot.d-may  { background: var(--amber-clinical); }
+    .dept-dot.d-uk   { background: var(--medical-blue); }
+    .dept-dot.d-done { background: var(--emerald-clinical); }
+    .dept-dot.d-zero { background: var(--text-muted); }
+    .dept-ftab.active .dept-dot {
+      box-shadow: 0 0 0 1.5px rgba(255,255,255,0.65);
     }
     .dept-picker-item.dept-card-rich {
       flex-direction: column;
       align-items: stretch;
-      gap: 6px;
+      gap: 7px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .dept-picker-item.dept-card-rich:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card);
+    }
+    .dept-picker-item.dept-card-rich.active {
+      background: var(--navy-light);
+      border-color: var(--navy-deep);
+      box-shadow: 0 0 0 1.5px rgba(14, 59, 104, 0.16);
     }
     .dept-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
     .dept-metrics-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 6px;
     }
     .dept-metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
       border: 1px solid transparent;
     }
+    .dept-metric-pill svg {
+      width: 11px;
+      height: 11px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
     .dept-metric-pill.ok {
-      background: #ECFDF5;
-      color: #047857;
-      border-color: #A7F3D0;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border-color: var(--emerald-border);
     }
     .dept-metric-pill.warn {
-      background: #FFFBEB;
-      color: #B45309;
-      border-color: #FDE68A;
+      background: var(--amber-soft);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
     }
     .dept-metric-pill.miss {
-      background: #FEF2F2;
-      color: #B91C1C;
-      border-color: #FECACA;
+      background: var(--red-soft);
+      color: var(--red-text);
+      border-color: var(--red-border);
     }
     .dept-metric-pill.idle {
-      background: #F1F5F9;
-      color: #64748B;
-      border-color: #E2E8F0;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border-color: var(--border-hairline);
     }
     .dept-status-tag {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
       border-radius: var(--radius-pill);
+      border: 1px solid transparent;
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .dept-status-tag.st-done { background: #DCFCE7; color: #166534; }
-    .dept-status-tag.st-none { background: #FEE2E2; color: #991B1B; }
-    .dept-status-tag.st-may  { background: #FFEDD5; color: #9A3412; }
-    .dept-status-tag.st-uk   { background: #FEF9C3; color: #854D0E; }
-    .dept-status-tag.st-zero { background: #F1F5F9; color: #475569; }
+    .dept-status-tag.st-done { background: var(--emerald-soft); color: var(--emerald-text); border-color: var(--emerald-border); }
+    .dept-status-tag.st-none { background: var(--red-soft); color: var(--red-text); border-color: var(--red-border); }
+    .dept-status-tag.st-may  { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber-border); }
+    .dept-status-tag.st-uk   { background: var(--medical-blue-soft); color: var(--medical-blue); border-color: #BFDBFE; }
+    .dept-status-tag.st-zero { background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border-hairline); }
 
     .kpi-header {
       display: flex;
@@ -1736,15 +1816,18 @@
        DEPARTMENT PICKER MODAL (LỌC NHANH KHOA / PHÒNG)
        ========================================================================== -->
   <div id="modal-dept-picker" class="modal-backdrop" onclick="if(event.target===this)closeDeptPickerModal()">
-    <div class="form-modal-card" style="max-width: 560px;">
-      <div class="form-modal-header" style="background: var(--teal-clinical);">
-        <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+    <div class="form-modal-card" style="max-width: 580px; background: var(--bg-app);">
+      <div class="form-modal-header" style="background: linear-gradient(135deg, var(--navy-deep), var(--navy-hospital));">
+        <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; letter-spacing: 0.2px;">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
-          Tiến độ Khoa / Phòng (Máy • UPS • Key Win)
+          Tiến độ Khoa / Phòng
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <a href="https://docs.google.com/spreadsheets/d/14KhmuMvmEO7xksi8YXEH4PxGaYxgSAidPm_vuvtBC48/edit" target="_blank" rel="noopener" style="background:rgba(255,255,255,0.18);color:#FFF;text-decoration:none;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);">📊 Sheet</a>
-          <button style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;" onclick="closeDeptPickerModal()">✕</button>
+          <a href="https://docs.google.com/spreadsheets/d/14KhmuMvmEO7xksi8YXEH4PxGaYxgSAidPm_vuvtBC48/edit" target="_blank" rel="noopener" class="status-pill" style="text-decoration:none; padding: 4px 10px; font-size: 11px;">
+            <svg style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            Google Sheet
+          </a>
+          <button style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;line-height:1;" onclick="closeDeptPickerModal()">✕</button>
         </div>
       </div>
       <div class="form-modal-body" style="padding: 12px 14px;">
@@ -2654,22 +2737,26 @@
       const sumMissUps = allEntries.reduce((s, d) => s + d.missUps, 0);
       const sumMissKey = allEntries.reduce((s, d) => s + d.missKey, 0);
 
+      const icoPc  = `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+      const icoUps = `<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+      const icoKey = `<svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`;
+
       if (kpiEl) {
         kpiEl.innerHTML = `
           <div class="dept-kpi-mini">
-            <div class="dept-kpi-mini-lbl">💻 TT Máy</div>
+            <div class="dept-kpi-mini-lbl">${icoPc} TT Máy</div>
             <div class="dept-kpi-mini-val">${sumMay}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub" style="color:${sumMissMay ? '#DC2626' : '#059669'}">${sumMissMay ? 'Thiếu ' + sumMissMay : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissMay ? 'sub-miss' : 'sub-ok'}">${sumMissMay ? 'Thiếu ' + sumMissMay + ' máy' : 'Đủ 100%'}</div>
           </div>
-          <div class="dept-kpi-mini">
-            <div class="dept-kpi-mini-lbl">🔋 UPS</div>
+          <div class="dept-kpi-mini kpi-m-ups">
+            <div class="dept-kpi-mini-lbl">${icoUps} UPS</div>
             <div class="dept-kpi-mini-val">${sumUps}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub" style="color:${sumMissUps ? '#D97706' : '#059669'}">${sumMissUps ? 'Thiếu ' + sumMissUps : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissUps ? 'sub-warn' : 'sub-ok'}">${sumMissUps ? 'Thiếu ' + sumMissUps + ' UPS' : 'Đủ 100%'}</div>
           </div>
-          <div class="dept-kpi-mini">
-            <div class="dept-kpi-mini-lbl">🔑 Key Win</div>
+          <div class="dept-kpi-mini kpi-m-key">
+            <div class="dept-kpi-mini-lbl">${icoKey} Key Win</div>
             <div class="dept-kpi-mini-val">${sumKey}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub" style="color:${sumMissKey ? '#D97706' : '#059669'}">${sumMissKey ? 'Thiếu ' + sumMissKey : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissKey ? 'sub-warn' : 'sub-ok'}">${sumMissKey ? 'Thiếu ' + sumMissKey + ' key' : 'Đủ 100%'}</div>
           </div>
         `;
       }
@@ -2681,13 +2768,13 @@
       const cDone = allEntries.filter(d => d.cat === 'done').length;
 
       if (tabsEl) {
-        const mkTab = (id, label) => `<button type="button" class="dept-ftab${deptPickerFilter === id ? ' active' : ''}" onclick="setDeptPickerFilter('${id}')">${label}</button>`;
+        const mkTab = (id, dotCls, label) => `<button type="button" class="dept-ftab${deptPickerFilter === id ? ' active' : ''}" onclick="setDeptPickerFilter('${id}')">${dotCls ? `<span class="dept-dot ${dotCls}"></span>` : ''}${label}</button>`;
         tabsEl.innerHTML =
-          mkTab('all', `Tất cả (${allEntries.length})`) +
-          mkTab('none', `🔴 Chưa lấy máy (${cNone})`) +
-          mkTab('miss_may', `🟠 Thiếu TT máy (${cMay})`) +
-          mkTab('miss_uk', `🟡 Thiếu UPS/Key (${cUk})`) +
-          mkTab('done', `🟢 Đủ cả 3 (${cDone})`);
+          mkTab('all', '', `Tất cả (${allEntries.length})`) +
+          mkTab('none', 'd-none', `Chưa lấy máy (${cNone})`) +
+          mkTab('miss_may', 'd-may', `Thiếu TT máy (${cMay})`) +
+          mkTab('miss_uk', 'd-uk', `Thiếu UPS/Key (${cUk})`) +
+          mkTab('done', 'd-done', `Đủ cả 3 (${cDone})`);
       }
 
       const rows = allEntries
@@ -2720,11 +2807,11 @@
         html += `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 13px;">Không tìm thấy Khoa / Phòng phù hợp</div>`;
       } else {
         const stInfo = {
-          done: { cls: 'st-done', txt: '🟢 Đủ cả 3' },
-          none: { cls: 'st-none', txt: '🔴 Chưa lấy máy' },
-          miss_may: { cls: 'st-may', txt: '🟠 Thiếu TT máy' },
-          miss_uk: { cls: 'st-uk', txt: '🟡 Thiếu UPS/Key' },
-          zero: { cls: 'st-zero', txt: '⚪ Chưa bàn giao' }
+          done: { cls: 'st-done', dot: 'd-done', txt: 'Đủ cả 3' },
+          none: { cls: 'st-none', dot: 'd-none', txt: 'Chưa lấy máy' },
+          miss_may: { cls: 'st-may', dot: 'd-may', txt: 'Thiếu TT máy' },
+          miss_uk: { cls: 'st-uk', dot: 'd-uk', txt: 'Thiếu UPS/Key' },
+          zero: { cls: 'st-zero', dot: 'd-zero', txt: 'Chưa bàn giao' }
         };
         rows.forEach(d => {
           const filterTarget = d.liveName || '';
@@ -2739,12 +2826,12 @@
             <button type="button" class="dept-picker-item dept-card-rich${isSelected ? ' active' : ''}" data-dept="${escapeAttr(filterTarget)}" data-label="${escapeAttr(d.name)}" data-bg="${d.bg}" onclick="selectDeptFromPicker(this.dataset.dept, this.dataset.label, Number(this.dataset.bg))">
               <div class="dept-card-top">
                 <div class="dept-picker-name">${d.name}</div>
-                <span class="dept-status-tag ${st.cls}">${st.txt}</span>
+                <span class="dept-status-tag ${st.cls}"><span class="dept-dot ${st.dot}"></span>${st.txt}</span>
               </div>
               <div class="dept-metrics-row">
-                <span class="dept-metric-pill ${clsMay}">💻 Máy: ${d.may}/${denom}</span>
-                <span class="dept-metric-pill ${clsUps}">🔋 UPS: ${d.ups}/${denom}</span>
-                <span class="dept-metric-pill ${clsKey}">🔑 Key: ${d.key}/${denom}</span>
+                <span class="dept-metric-pill ${clsMay}">${icoPc} Máy: ${d.may}/${denom}</span>
+                <span class="dept-metric-pill ${clsUps}">${icoUps} UPS: ${d.ups}/${denom}</span>
+                <span class="dept-metric-pill ${clsKey}">${icoKey} Key: ${d.key}/${denom}</span>
               </div>
             </button>
           `;
