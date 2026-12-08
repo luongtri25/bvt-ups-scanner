@@ -353,9 +353,9 @@
       border-color: #CBD5E1;
     }
     .dept-picker-item.active {
-      background: #F0FDFA;
-      border-color: var(--teal-clinical);
-      box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.2);
+      background: var(--navy-light);
+      border-color: var(--navy-deep);
+      box-shadow: 0 0 0 1px rgba(14, 59, 104, 0.16);
     }
     .dept-picker-name {
       font-size: 13px;
@@ -416,11 +416,9 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 3px;
+      height: 2.5px;
       background: var(--navy-deep);
     }
-    .dept-kpi-mini.kpi-m-ups::before { background: var(--emerald-clinical); }
-    .dept-kpi-mini.kpi-m-key::before { background: var(--medical-blue); }
     .dept-kpi-mini-lbl {
       display: flex;
       align-items: center;
@@ -449,12 +447,10 @@
     }
     .dept-kpi-mini-sub {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--text-muted);
     }
-    .dept-kpi-mini-sub.sub-ok { color: var(--emerald-text); }
-    .dept-kpi-mini-sub.sub-warn { color: var(--amber-text); }
-    .dept-kpi-mini-sub.sub-miss { color: var(--red-clinical); }
+    .dept-kpi-mini-sub.sub-ok { color: var(--emerald-text); font-weight: 600; }
     .dept-filter-tabs {
       display: flex;
       gap: 6px;
@@ -464,7 +460,6 @@
     .dept-ftab {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-surface);
       color: var(--text-secondary);
@@ -485,21 +480,6 @@
       background: var(--navy-deep);
       border-color: var(--navy-deep);
       color: #FFFFFF;
-    }
-    .dept-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-    .dept-dot.d-none { background: var(--red-clinical); }
-    .dept-dot.d-may  { background: var(--amber-clinical); }
-    .dept-dot.d-uk   { background: var(--medical-blue); }
-    .dept-dot.d-done { background: var(--emerald-clinical); }
-    .dept-dot.d-zero { background: var(--text-muted); }
-    .dept-ftab.active .dept-dot {
-      box-shadow: 0 0 0 1.5px rgba(255,255,255,0.65);
     }
     .dept-picker-item.dept-card-rich {
       flex-direction: column;
@@ -534,15 +514,17 @@
       gap: 4px;
       font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 3px 8px;
       border-radius: var(--radius-sm);
-      border: 1px solid transparent;
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
     }
     .dept-metric-pill svg {
       width: 11px;
       height: 11px;
-      stroke: currentColor;
+      stroke: var(--text-muted);
       fill: none;
       stroke-width: 2;
       flex-shrink: 0;
@@ -551,29 +533,17 @@
       background: var(--emerald-soft);
       color: var(--emerald-text);
       border-color: var(--emerald-border);
+      font-weight: 700;
     }
-    .dept-metric-pill.warn {
-      background: var(--amber-soft);
-      color: var(--amber-text);
-      border-color: var(--amber-border);
-    }
-    .dept-metric-pill.miss {
-      background: var(--red-soft);
-      color: var(--red-text);
-      border-color: var(--red-border);
-    }
-    .dept-metric-pill.idle {
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      border-color: var(--border-hairline);
+    .dept-metric-pill.ok svg {
+      stroke: var(--emerald-clinical);
     }
     .dept-status-tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: var(--radius-pill);
       border: 1px solid transparent;
       white-space: nowrap;
@@ -582,7 +552,7 @@
     .dept-status-tag.st-done { background: var(--emerald-soft); color: var(--emerald-text); border-color: var(--emerald-border); }
     .dept-status-tag.st-none { background: var(--red-soft); color: var(--red-text); border-color: var(--red-border); }
     .dept-status-tag.st-may  { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber-border); }
-    .dept-status-tag.st-uk   { background: var(--medical-blue-soft); color: var(--medical-blue); border-color: #BFDBFE; }
+    .dept-status-tag.st-uk   { background: var(--bg-subtle); color: var(--navy-deep); border-color: var(--border-strong); }
     .dept-status-tag.st-zero { background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border-hairline); }
 
     .kpi-header {
@@ -2746,35 +2716,35 @@
           <div class="dept-kpi-mini">
             <div class="dept-kpi-mini-lbl">${icoPc} TT Máy</div>
             <div class="dept-kpi-mini-val">${sumMay}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub ${sumMissMay ? 'sub-miss' : 'sub-ok'}">${sumMissMay ? 'Thiếu ' + sumMissMay + ' máy' : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissMay ? '' : 'sub-ok'}">${sumMissMay ? 'Thiếu ' + sumMissMay + ' máy' : 'Đủ 100%'}</div>
           </div>
-          <div class="dept-kpi-mini kpi-m-ups">
+          <div class="dept-kpi-mini">
             <div class="dept-kpi-mini-lbl">${icoUps} UPS</div>
             <div class="dept-kpi-mini-val">${sumUps}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub ${sumMissUps ? 'sub-warn' : 'sub-ok'}">${sumMissUps ? 'Thiếu ' + sumMissUps + ' UPS' : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissUps ? '' : 'sub-ok'}">${sumMissUps ? 'Thiếu ' + sumMissUps + ' UPS' : 'Đủ 100%'}</div>
           </div>
-          <div class="dept-kpi-mini kpi-m-key">
+          <div class="dept-kpi-mini">
             <div class="dept-kpi-mini-lbl">${icoKey} Key Win</div>
             <div class="dept-kpi-mini-val">${sumKey}/${sumBg}</div>
-            <div class="dept-kpi-mini-sub ${sumMissKey ? 'sub-warn' : 'sub-ok'}">${sumMissKey ? 'Thiếu ' + sumMissKey + ' key' : 'Đủ 100%'}</div>
+            <div class="dept-kpi-mini-sub ${sumMissKey ? '' : 'sub-ok'}">${sumMissKey ? 'Thiếu ' + sumMissKey + ' key' : 'Đủ 100%'}</div>
           </div>
         `;
       }
 
-      // Filter tab counts
+      // Filter tab counts (clean neutral pills)
       const cNone = allEntries.filter(d => d.cat === 'none').length;
       const cMay  = allEntries.filter(d => d.cat === 'miss_may').length;
       const cUk   = allEntries.filter(d => d.cat === 'miss_uk').length;
       const cDone = allEntries.filter(d => d.cat === 'done').length;
 
       if (tabsEl) {
-        const mkTab = (id, dotCls, label) => `<button type="button" class="dept-ftab${deptPickerFilter === id ? ' active' : ''}" onclick="setDeptPickerFilter('${id}')">${dotCls ? `<span class="dept-dot ${dotCls}"></span>` : ''}${label}</button>`;
+        const mkTab = (id, label) => `<button type="button" class="dept-ftab${deptPickerFilter === id ? ' active' : ''}" onclick="setDeptPickerFilter('${id}')">${label}</button>`;
         tabsEl.innerHTML =
-          mkTab('all', '', `Tất cả (${allEntries.length})`) +
-          mkTab('none', 'd-none', `Chưa lấy máy (${cNone})`) +
-          mkTab('miss_may', 'd-may', `Thiếu TT máy (${cMay})`) +
-          mkTab('miss_uk', 'd-uk', `Thiếu UPS/Key (${cUk})`) +
-          mkTab('done', 'd-done', `Đủ cả 3 (${cDone})`);
+          mkTab('all', `Tất cả (${allEntries.length})`) +
+          mkTab('none', `Chưa lấy máy (${cNone})`) +
+          mkTab('miss_may', `Thiếu TT máy (${cMay})`) +
+          mkTab('miss_uk', `Thiếu UPS/Key (${cUk})`) +
+          mkTab('done', `Đủ cả 3 (${cDone})`);
       }
 
       const rows = allEntries
@@ -2807,31 +2777,31 @@
         html += `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 13px;">Không tìm thấy Khoa / Phòng phù hợp</div>`;
       } else {
         const stInfo = {
-          done: { cls: 'st-done', dot: 'd-done', txt: 'Đủ cả 3' },
-          none: { cls: 'st-none', dot: 'd-none', txt: 'Chưa lấy máy' },
-          miss_may: { cls: 'st-may', dot: 'd-may', txt: 'Thiếu TT máy' },
-          miss_uk: { cls: 'st-uk', dot: 'd-uk', txt: 'Thiếu UPS/Key' },
-          zero: { cls: 'st-zero', dot: 'd-zero', txt: 'Chưa bàn giao' }
+          done: { cls: 'st-done', txt: 'Đủ cả 3' },
+          none: { cls: 'st-none', txt: 'Chưa lấy máy' },
+          miss_may: { cls: 'st-may', txt: 'Thiếu TT máy' },
+          miss_uk: { cls: 'st-uk', txt: 'Thiếu UPS/Key' },
+          zero: { cls: 'st-zero', txt: 'Chưa bàn giao' }
         };
         rows.forEach(d => {
           const filterTarget = d.liveName || '';
           const isSelected = state.selectedDept && filterTarget && state.selectedDept.toLowerCase() === filterTarget.toLowerCase();
           const st = stInfo[d.cat] || stInfo.zero;
           const denom = d.bg || d.may;
-          const clsMay = d.bg === 0 ? 'idle' : (d.may >= d.bg ? 'ok' : (d.may === 0 ? 'miss' : 'warn'));
-          const clsUps = d.bg === 0 ? 'idle' : (d.ups >= d.bg ? 'ok' : (d.ups === 0 ? 'miss' : 'warn'));
-          const clsKey = d.bg === 0 ? 'idle' : (d.key >= d.bg ? 'ok' : (d.key === 0 ? 'miss' : 'warn'));
+          const clsMay = (d.bg > 0 && d.may >= d.bg) ? ' ok' : '';
+          const clsUps = (d.bg > 0 && d.ups >= d.bg) ? ' ok' : '';
+          const clsKey = (d.bg > 0 && d.key >= d.bg) ? ' ok' : '';
 
           html += `
             <button type="button" class="dept-picker-item dept-card-rich${isSelected ? ' active' : ''}" data-dept="${escapeAttr(filterTarget)}" data-label="${escapeAttr(d.name)}" data-bg="${d.bg}" onclick="selectDeptFromPicker(this.dataset.dept, this.dataset.label, Number(this.dataset.bg))">
               <div class="dept-card-top">
                 <div class="dept-picker-name">${d.name}</div>
-                <span class="dept-status-tag ${st.cls}"><span class="dept-dot ${st.dot}"></span>${st.txt}</span>
+                <span class="dept-status-tag ${st.cls}">${st.txt}</span>
               </div>
               <div class="dept-metrics-row">
-                <span class="dept-metric-pill ${clsMay}">${icoPc} Máy: ${d.may}/${denom}</span>
-                <span class="dept-metric-pill ${clsUps}">${icoUps} UPS: ${d.ups}/${denom}</span>
-                <span class="dept-metric-pill ${clsKey}">${icoKey} Key: ${d.key}/${denom}</span>
+                <span class="dept-metric-pill${clsMay}">${icoPc} Máy: ${d.may}/${denom}</span>
+                <span class="dept-metric-pill${clsUps}">${icoUps} UPS: ${d.ups}/${denom}</span>
+                <span class="dept-metric-pill${clsKey}">${icoKey} Key: ${d.key}/${denom}</span>
               </div>
             </button>
           `;
