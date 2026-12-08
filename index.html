@@ -2744,7 +2744,7 @@
           mkTab('none', `Chưa lấy máy (${cNone})`) +
           mkTab('miss_may', `Thiếu TT máy (${cMay})`) +
           mkTab('miss_uk', `Thiếu UPS/Key (${cUk})`) +
-          mkTab('done', `Đủ cả 3 (${cDone})`);
+          mkTab('done', `Hoàn thành (${cDone})`);
       }
 
       const rows = allEntries
@@ -2776,18 +2776,19 @@
       if (rows.length === 0) {
         html += `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 13px;">Không tìm thấy Khoa / Phòng phù hợp</div>`;
       } else {
-        const stInfo = {
-          done: { cls: 'st-done', txt: 'Đủ cả 3' },
-          none: { cls: 'st-none', txt: 'Chưa lấy máy' },
-          miss_may: { cls: 'st-may', txt: 'Thiếu TT máy' },
-          miss_uk: { cls: 'st-uk', txt: 'Thiếu UPS/Key' },
-          zero: { cls: 'st-zero', txt: 'Chưa bàn giao' }
-        };
         rows.forEach(d => {
           const filterTarget = d.liveName || '';
           const isSelected = state.selectedDept && filterTarget && state.selectedDept.toLowerCase() === filterTarget.toLowerCase();
-          const st = stInfo[d.cat] || stInfo.zero;
           const denom = d.bg || d.may;
+          let stCls = 'st-zero';
+          let stTxt = 'Chưa bàn giao';
+          if (d.cat === 'done') {
+            stCls = 'st-done';
+            stTxt = 'Hoàn thành';
+          } else if (d.bg > 0) {
+            stCls = d.key === 0 ? 'st-none' : 'st-may';
+            stTxt = `${d.key}/${denom}`;
+          }
           const clsMay = (d.bg > 0 && d.may >= d.bg) ? ' ok' : '';
           const clsUps = (d.bg > 0 && d.ups >= d.bg) ? ' ok' : '';
           const clsKey = (d.bg > 0 && d.key >= d.bg) ? ' ok' : '';
@@ -2796,7 +2797,7 @@
             <button type="button" class="dept-picker-item dept-card-rich${isSelected ? ' active' : ''}" data-dept="${escapeAttr(filterTarget)}" data-label="${escapeAttr(d.name)}" data-bg="${d.bg}" onclick="selectDeptFromPicker(this.dataset.dept, this.dataset.label, Number(this.dataset.bg))">
               <div class="dept-card-top">
                 <div class="dept-picker-name">${d.name}</div>
-                <span class="dept-status-tag ${st.cls}">${st.txt}</span>
+                <span class="dept-status-tag ${stCls}" style="font-family:${d.cat === 'done' || d.bg === 0 ? 'inherit' : 'var(--font-mono)'}">${stTxt}</span>
               </div>
               <div class="dept-metrics-row">
                 <span class="dept-metric-pill${clsMay}">${icoPc} Máy: ${d.may}/${denom}</span>
