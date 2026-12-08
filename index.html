@@ -392,6 +392,118 @@
       color: #475569;
       border: 1px solid #E2E8F0;
     }
+    .dept-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .dept-kpi-mini {
+      background: #F8FAFC;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 7px 8px;
+      text-align: center;
+    }
+    .dept-kpi-mini-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .dept-kpi-mini-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+    .dept-kpi-mini-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #DC2626;
+      margin-top: 1px;
+    }
+    .dept-filter-tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .dept-ftab {
+      border: 1px solid var(--border-hairline);
+      background: #FFFFFF;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .dept-ftab.active {
+      background: var(--teal-clinical);
+      border-color: var(--teal-clinical);
+      color: #FFFFFF;
+    }
+    .dept-picker-item.dept-card-rich {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .dept-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dept-metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .dept-metric-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .dept-metric-pill.ok {
+      background: #ECFDF5;
+      color: #047857;
+      border-color: #A7F3D0;
+    }
+    .dept-metric-pill.warn {
+      background: #FFFBEB;
+      color: #B45309;
+      border-color: #FDE68A;
+    }
+    .dept-metric-pill.miss {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border-color: #FECACA;
+    }
+    .dept-metric-pill.idle {
+      background: #F1F5F9;
+      color: #64748B;
+      border-color: #E2E8F0;
+    }
+    .dept-status-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dept-status-tag.st-done { background: #DCFCE7; color: #166534; }
+    .dept-status-tag.st-none { background: #FEE2E2; color: #991B1B; }
+    .dept-status-tag.st-may  { background: #FFEDD5; color: #9A3412; }
+    .dept-status-tag.st-uk   { background: #FEF9C3; color: #854D0E; }
+    .dept-status-tag.st-zero { background: #F1F5F9; color: #475569; }
 
     .kpi-header {
       display: flex;
@@ -1624,15 +1736,20 @@
        DEPARTMENT PICKER MODAL (LỌC NHANH KHOA / PHÒNG)
        ========================================================================== -->
   <div id="modal-dept-picker" class="modal-backdrop" onclick="if(event.target===this)closeDeptPickerModal()">
-    <div class="form-modal-card" style="max-width: 460px;">
+    <div class="form-modal-card" style="max-width: 560px;">
       <div class="form-modal-header" style="background: var(--teal-clinical);">
         <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
-          Lọc theo Khoa / Phòng (Máy Ultra 5)
+          Tiến độ Khoa / Phòng (Máy • UPS • Key Win)
         </div>
-        <button style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;" onclick="closeDeptPickerModal()">✕</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a href="https://docs.google.com/spreadsheets/d/14KhmuMvmEO7xksi8YXEH4PxGaYxgSAidPm_vuvtBC48/edit" target="_blank" rel="noopener" style="background:rgba(255,255,255,0.18);color:#FFF;text-decoration:none;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);">📊 Sheet</a>
+          <button style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;" onclick="closeDeptPickerModal()">✕</button>
+        </div>
       </div>
-      <div class="form-modal-body" style="padding: 14px;">
+      <div class="form-modal-body" style="padding: 12px 14px;">
+        <div id="dept-kpi-strip" class="dept-kpi-strip"></div>
+        <div id="dept-filter-tabs" class="dept-filter-tabs"></div>
         <div class="search-box" style="margin-bottom: 10px;">
           <svg class="svg-icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" id="dept-picker-search" class="search-input" placeholder="Tìm nhanh tên Khoa / Phòng (gõ không dấu)..." oninput="renderDeptPickerList()">
@@ -2383,7 +2500,69 @@
         .trim();
     }
 
-    // Department Picker Modal (Card 4: Khoa / Phòng)
+    // Master allocation table from Google Sheet "Theo dõi" (cột Số lượng máy bàn giao = 157)
+    const DEPT_ALLOCATIONS = [
+      { name: 'Phòng Tài chính kế toán', bg: 21, aliases: ['Phòng tài chính kế toán'] },
+      { name: 'Phòng Kế hoạch tổng hợp', bg: 13, aliases: ['Phòng kế hoạch tổng hợp'] },
+      { name: 'Phòng Hành chính quản trị', bg: 4, aliases: ['Phòng hành chính quản trị'] },
+      { name: 'Phòng Quản lý chất lượng', bg: 3, aliases: ['Phòng quản lý chất lượng'] },
+      { name: 'Phòng Điều dưỡng', bg: 2, aliases: ['Phòng điều dưỡng'] },
+      { name: 'Phòng Tổ chức cán bộ', bg: 2, aliases: ['Phòng Tổ chức Cán bộ', 'Phòng tổ chức cán bộ'] },
+      { name: 'Phòng Công tác xã hội', bg: 2, aliases: ['Phòng công tác xã hội'] },
+      { name: 'Khoa Cấp cứu', bg: 4, aliases: ['Khoa cấp cứu'] },
+      { name: 'Bảo vệ sức khỏe cán bộ Tỉnh', bg: 1, aliases: ['Bảo vệ sức khỏe cán bộ tỉnh'] },
+      { name: 'Phòng Chỉ đạo tuyến', bg: 1, aliases: ['TT đào tạo chỉ đạo tuyến', 'Trung tâm đào tạo chỉ đạo tuyến'] },
+      { name: 'Khoa Mắt', bg: 2, aliases: ['Mắt', 'Khoa mắt'] },
+      { name: 'Khoa Ngoại chấn thương', bg: 1, aliases: ['Khoa ngoại chấn thương'] },
+      { name: 'Khoa Ngoại lồng ngực', bg: 3, aliases: ['Khoa ngoại lồng ngực'] },
+      { name: 'Khoa Ngoại tổng quát (gồm Nội soi)', bg: 2, aliases: ['Khoa ngoại tổng quát', 'Khoa Ngoại tổng quát'] },
+      { name: 'Khoa Ngoại cột sống', bg: 1, aliases: ['Khoa ngoại cột sống'] },
+      { name: 'Khoa Ngoại thần kinh', bg: 2, aliases: ['Khoa ngoại thần kinh'] },
+      { name: 'Khoa Ngoại tiết niệu', bg: 1, aliases: ['Khoa Ngoại tiết Niệu', 'Khoa ngoại tiết niệu'] },
+      { name: 'Khoa Răng hàm mặt', bg: 1, aliases: ['Khoa răng hàm mặt'] },
+      { name: 'Khoa Phụ sản', bg: 1, aliases: ['Khoa phụ sản'] },
+      { name: 'Khoa Tim mạch can thiệp', bg: 3, aliases: ['Khoa tim mạch can thiệp'] },
+      { name: 'Khoa Tai mũi họng', bg: 1, aliases: ['Khoa tai mũi họng'] },
+      { name: 'Khoa Gây mê hồi sức', bg: 7, aliases: ['Khoa gây mê hồi sức'] },
+      { name: 'Khoa Dược', bg: 8, aliases: ['Khoa dược'] },
+      { name: 'Khoa Nội cán bộ', bg: 4, aliases: ['Khoa nội cán bộ'] },
+      { name: 'Khoa Tim mạch lão học', bg: 1, aliases: ['Khoa tim mạch lão học'] },
+      { name: 'Trung tâm Dịch vụ y tế (gồm Nội soi DV)', bg: 24, aliases: ['Trung tâm dịch vụ', 'Trung tâm Dịch vụ y tế'] },
+      { name: 'Khoa Hồi sức tích cực & Chống độc (gồm TNT)', bg: 6, aliases: ['Khoa hối sức tích cực & chống độc', 'Khoa hồi sức tích cực & chống độc', 'Khoa Hồi sức tích cực'] },
+      { name: 'Khoa Nhi', bg: 4, aliases: ['Khoa nhi'] },
+      { name: 'Khoa Huyết học truyền máu', bg: 4, aliases: ['Khoa huyết học truền máu', 'Khoa huyết học truyền máu'] },
+      { name: 'Khoa Chẩn đoán hình ảnh', bg: 4, aliases: ['Khoa chẩn đoán hình ảnh'] },
+      { name: 'Khoa Hóa sinh', bg: 3, aliases: ['Khoa Sinh hóa', 'Khoa sinh hóa'] },
+      { name: 'Khoa Vi sinh', bg: 3, aliases: ['Vi sinh', 'Khoa vi sinh'] },
+      { name: 'Khoa Giải phẫu bệnh', bg: 1, aliases: ['Khoa giải phẫu bệnh'] },
+      { name: 'Khoa Nội tổng hợp thần kinh', bg: 0, aliases: ['Khoa nội tổng hợp thần kinh'] },
+      { name: 'Khoa Khám bệnh', bg: 7, aliases: ['Khoa khám bệnh'] },
+      { name: 'Khoa Y học cổ truyền (Đông y)', bg: 1, aliases: ['Khoa Đông y', 'Khoa đông y'] },
+      { name: 'Khoa Kiểm soát nhiễm khuẩn', bg: 3, aliases: ['Khoa Kiểm soát Nhiễm khuẩn', 'Khoa kiểm soát nhiễm khuẩn'] },
+      { name: 'Khoa Dinh dưỡng', bg: 1, aliases: ['Khoa dinh dưỡng'] },
+      { name: 'Phòng Vật tư - Trang thiết bị y tế', bg: 4, aliases: ['Phòng Vật tư Thiết bị Y tế', 'Phòng vật tư thiết bị y tế'] },
+      { name: 'Tổ Pháp chế', bg: 0, aliases: ['Pháp chế'] },
+      { name: 'PGD Kỷ', bg: 1, aliases: ['PGĐ Kỷ'] }
+    ];
+
+    let deptPickerFilter = 'all'; // 'all' | 'none' | 'miss_may' | 'miss_uk' | 'done'
+
+    function matchMasterDeptName(rawDept) {
+      const norm = normalizeSearchText(rawDept);
+      if (!norm) return null;
+      for (const item of DEPT_ALLOCATIONS) {
+        if (normalizeSearchText(item.name) === norm) return item.name;
+        if (item.aliases && item.aliases.some(a => normalizeSearchText(a) === norm)) return item.name;
+      }
+      return null;
+    }
+
+    function setDeptPickerFilter(f) {
+      deptPickerFilter = f || 'all';
+      renderDeptPickerList();
+    }
+
+    // Department Picker Modal (Card 4: Khoa / Phòng - Live Progress Tracker)
     function openDeptPickerModal() {
       const modal = document.getElementById('modal-dept-picker');
       const searchEl = document.getElementById('dept-picker-search');
@@ -2410,45 +2589,129 @@
 
     function renderDeptPickerList() {
       const listEl = document.getElementById('dept-picker-list');
+      const kpiEl = document.getElementById('dept-kpi-strip');
+      const tabsEl = document.getElementById('dept-filter-tabs');
       if (!listEl) return;
+
       const rawQ = document.getElementById('dept-picker-search')?.value || '';
       const clearBtn = document.getElementById('btn-clear-dept-search');
       if (clearBtn) clearBtn.classList.toggle('visible', rawQ.trim().length > 0);
       const q = normalizeSearchText(rawQ);
 
       const u5List = state.machines.filter(m => m.isUltra5);
+      // Seed map with all 41 master departments
       const deptMap = new Map();
-      u5List.forEach(m => {
-        const dept = String(m.TenKhoa || '').trim() || 'Chưa phân khoa';
-        if (!deptMap.has(dept)) deptMap.set(dept, { name: dept, total: 0, done: 0 });
-        const entry = deptMap.get(dept);
-        entry.total += 1;
-        if (m.UPS && m.UPS.trim()) entry.done += 1;
+      DEPT_ALLOCATIONS.forEach(item => {
+        deptMap.set(item.name, {
+          name: item.name,
+          liveName: '',
+          bg: item.bg,
+          may: 0,
+          ups: 0,
+          key: 0
+        });
       });
 
-      const rows = Array.from(deptMap.values())
-        .filter(d => !q || normalizeSearchText(d.name).includes(q))
+      // Aggregate live machines into master departments (or extra dept if unseen)
+      u5List.forEach(m => {
+        const rawDept = String(m.TenKhoa || '').trim() || 'Chưa phân khoa';
+        const masterKey = matchMasterDeptName(rawDept) || rawDept;
+        if (!deptMap.has(masterKey)) {
+          deptMap.set(masterKey, { name: masterKey, liveName: rawDept, bg: 0, may: 0, ups: 0, key: 0 });
+        }
+        const entry = deptMap.get(masterKey);
+        if (!entry.liveName) entry.liveName = rawDept;
+        entry.may += 1;
+        if (m.UPS && String(m.UPS).trim()) entry.ups += 1;
+        if (m.WinKey && String(m.WinKey).trim()) entry.key += 1;
+      });
+
+      const allEntries = Array.from(deptMap.values()).map(d => {
+        const target = d.bg;
+        const missMay = Math.max(0, target - d.may);
+        const missUps = Math.max(0, target - d.ups);
+        const missKey = Math.max(0, target - d.key);
+        let cat = 'zero'; // bg == 0
+        let prio = 5;
+        if (target > 0) {
+          if (missMay === 0 && missUps === 0 && missKey === 0) { cat = 'done'; prio = 4; }
+          else if (d.may === 0) { cat = 'none'; prio = 1; }
+          else if (missMay > 0) { cat = 'miss_may'; prio = 2; }
+          else { cat = 'miss_uk'; prio = 3; }
+        } else if (d.may > 0) {
+          cat = (d.ups >= d.may && d.key >= d.may) ? 'done' : 'miss_uk';
+          prio = cat === 'done' ? 4 : 3;
+        }
+        return { ...d, missMay, missUps, missKey, cat, prio };
+      });
+
+      // KPI Summary
+      const sumBg = allEntries.reduce((s, d) => s + d.bg, 0);
+      const sumMay = allEntries.reduce((s, d) => s + d.may, 0);
+      const sumUps = allEntries.reduce((s, d) => s + d.ups, 0);
+      const sumKey = allEntries.reduce((s, d) => s + d.key, 0);
+      const sumMissMay = allEntries.reduce((s, d) => s + d.missMay, 0);
+      const sumMissUps = allEntries.reduce((s, d) => s + d.missUps, 0);
+      const sumMissKey = allEntries.reduce((s, d) => s + d.missKey, 0);
+
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div class="dept-kpi-mini">
+            <div class="dept-kpi-mini-lbl">💻 TT Máy</div>
+            <div class="dept-kpi-mini-val">${sumMay}/${sumBg}</div>
+            <div class="dept-kpi-mini-sub" style="color:${sumMissMay ? '#DC2626' : '#059669'}">${sumMissMay ? 'Thiếu ' + sumMissMay : 'Đủ 100%'}</div>
+          </div>
+          <div class="dept-kpi-mini">
+            <div class="dept-kpi-mini-lbl">🔋 UPS</div>
+            <div class="dept-kpi-mini-val">${sumUps}/${sumBg}</div>
+            <div class="dept-kpi-mini-sub" style="color:${sumMissUps ? '#D97706' : '#059669'}">${sumMissUps ? 'Thiếu ' + sumMissUps : 'Đủ 100%'}</div>
+          </div>
+          <div class="dept-kpi-mini">
+            <div class="dept-kpi-mini-lbl">🔑 Key Win</div>
+            <div class="dept-kpi-mini-val">${sumKey}/${sumBg}</div>
+            <div class="dept-kpi-mini-sub" style="color:${sumMissKey ? '#D97706' : '#059669'}">${sumMissKey ? 'Thiếu ' + sumMissKey : 'Đủ 100%'}</div>
+          </div>
+        `;
+      }
+
+      // Filter tab counts
+      const cNone = allEntries.filter(d => d.cat === 'none').length;
+      const cMay  = allEntries.filter(d => d.cat === 'miss_may').length;
+      const cUk   = allEntries.filter(d => d.cat === 'miss_uk').length;
+      const cDone = allEntries.filter(d => d.cat === 'done').length;
+
+      if (tabsEl) {
+        const mkTab = (id, label) => `<button type="button" class="dept-ftab${deptPickerFilter === id ? ' active' : ''}" onclick="setDeptPickerFilter('${id}')">${label}</button>`;
+        tabsEl.innerHTML =
+          mkTab('all', `Tất cả (${allEntries.length})`) +
+          mkTab('none', `🔴 Chưa lấy máy (${cNone})`) +
+          mkTab('miss_may', `🟠 Thiếu TT máy (${cMay})`) +
+          mkTab('miss_uk', `🟡 Thiếu UPS/Key (${cUk})`) +
+          mkTab('done', `🟢 Đủ cả 3 (${cDone})`);
+      }
+
+      const rows = allEntries
+        .filter(d => deptPickerFilter === 'all' || d.cat === deptPickerFilter)
+        .filter(d => !q || normalizeSearchText(d.name).includes(q) || normalizeSearchText(d.liveName).includes(q))
         .sort((a, b) => {
-          const pendA = a.total - a.done;
-          const pendB = b.total - b.done;
-          if (pendB !== pendA) return pendB - pendA;
-          if (b.total !== a.total) return b.total - a.total;
+          if (a.prio !== b.prio) return a.prio - b.prio;
+          if (b.missMay !== a.missMay) return b.missMay - a.missMay;
+          if (b.missUps !== a.missUps) return b.missUps - a.missUps;
           return a.name.localeCompare(b.name, 'vi');
         });
 
-      const totalDone = u5List.filter(m => m.UPS && m.UPS.trim()).length;
       const escapeAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
       let html = '';
-      if (!q) {
+      if (!q && deptPickerFilter === 'all') {
         const allActive = !state.selectedDept ? ' active' : '';
         html += `
           <button type="button" class="dept-picker-item${allActive}" onclick="selectDeptFromPicker('')">
             <div>
-              <div class="dept-picker-name">Tất cả Khoa / Phòng (${deptMap.size})</div>
-              <div class="dept-picker-meta">Hiển thị toàn bộ máy Ultra 5</div>
+              <div class="dept-picker-name">Hiển thị tất cả Khoa / Phòng</div>
+              <div class="dept-picker-meta">Bỏ lọc khoa — xem toàn bộ ${u5List.length} máy Ultra 5</div>
             </div>
-            <span class="dept-picker-badge badge-zero">${totalDone}/${u5List.length}</span>
+            <span class="dept-picker-badge badge-zero">${u5List.length} máy</span>
           </button>
         `;
       }
@@ -2456,18 +2719,33 @@
       if (rows.length === 0) {
         html += `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 13px;">Không tìm thấy Khoa / Phòng phù hợp</div>`;
       } else {
+        const stInfo = {
+          done: { cls: 'st-done', txt: '🟢 Đủ cả 3' },
+          none: { cls: 'st-none', txt: '🔴 Chưa lấy máy' },
+          miss_may: { cls: 'st-may', txt: '🟠 Thiếu TT máy' },
+          miss_uk: { cls: 'st-uk', txt: '🟡 Thiếu UPS/Key' },
+          zero: { cls: 'st-zero', txt: '⚪ Chưa bàn giao' }
+        };
         rows.forEach(d => {
-          const pending = d.total - d.done;
-          const isSelected = state.selectedDept && state.selectedDept.toLowerCase() === d.name.toLowerCase();
-          const badgeClass = d.done === d.total ? 'badge-complete' : (d.done > 0 ? 'badge-partial' : 'badge-zero');
-          const subText = pending === 0 ? 'Đã quét đủ 100%' : `Còn ${pending} máy chờ quét`;
+          const filterTarget = d.liveName || '';
+          const isSelected = state.selectedDept && filterTarget && state.selectedDept.toLowerCase() === filterTarget.toLowerCase();
+          const st = stInfo[d.cat] || stInfo.zero;
+          const denom = d.bg || d.may;
+          const clsMay = d.bg === 0 ? 'idle' : (d.may >= d.bg ? 'ok' : (d.may === 0 ? 'miss' : 'warn'));
+          const clsUps = d.bg === 0 ? 'idle' : (d.ups >= d.bg ? 'ok' : (d.ups === 0 ? 'miss' : 'warn'));
+          const clsKey = d.bg === 0 ? 'idle' : (d.key >= d.bg ? 'ok' : (d.key === 0 ? 'miss' : 'warn'));
+
           html += `
-            <button type="button" class="dept-picker-item${isSelected ? ' active' : ''}" data-dept="${escapeAttr(d.name)}" onclick="selectDeptFromPicker(this.dataset.dept)">
-              <div>
+            <button type="button" class="dept-picker-item dept-card-rich${isSelected ? ' active' : ''}" data-dept="${escapeAttr(filterTarget)}" data-label="${escapeAttr(d.name)}" data-bg="${d.bg}" onclick="selectDeptFromPicker(this.dataset.dept, this.dataset.label, Number(this.dataset.bg))">
+              <div class="dept-card-top">
                 <div class="dept-picker-name">${d.name}</div>
-                <div class="dept-picker-meta">${subText}</div>
+                <span class="dept-status-tag ${st.cls}">${st.txt}</span>
               </div>
-              <span class="dept-picker-badge ${badgeClass}">${d.done}/${d.total}</span>
+              <div class="dept-metrics-row">
+                <span class="dept-metric-pill ${clsMay}">💻 Máy: ${d.may}/${denom}</span>
+                <span class="dept-metric-pill ${clsUps}">🔋 UPS: ${d.ups}/${denom}</span>
+                <span class="dept-metric-pill ${clsKey}">🔑 Key: ${d.key}/${denom}</span>
+              </div>
             </button>
           `;
         });
@@ -2476,7 +2754,11 @@
       listEl.innerHTML = html;
     }
 
-    function selectDeptFromPicker(deptName) {
+    function selectDeptFromPicker(deptName, label, bgCount) {
+      if (!deptName && label) {
+        showToast(`${label} chưa có máy nào trên hệ thống (0/${bgCount || 0} máy bàn giao)`, 'warn');
+        return;
+      }
       state.scope = 'u5';
       document.getElementById('tab-scope-u5').classList.add('active');
       document.getElementById('tab-scope-all').classList.remove('active');
@@ -2489,7 +2771,7 @@
       renderMachineList();
 
       if (state.selectedDept) {
-        showToast(`Đã lọc: ${state.selectedDept}`, 'success');
+        showToast(`Đã lọc: ${label || state.selectedDept}`, 'success');
       } else {
         showToast('Đã hiển thị tất cả Khoa / Phòng', 'success');
       }
