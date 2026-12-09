@@ -2661,7 +2661,8 @@
           bg: item.bg,
           may: 0,
           ups: 0,
-          key: 0
+          key: 0,
+          full: 0
         });
       });
 
@@ -2670,13 +2671,16 @@
         const rawDept = String(m.TenKhoa || '').trim() || 'Chưa phân khoa';
         const masterKey = matchMasterDeptName(rawDept) || rawDept;
         if (!deptMap.has(masterKey)) {
-          deptMap.set(masterKey, { name: masterKey, liveName: rawDept, bg: 0, may: 0, ups: 0, key: 0 });
+          deptMap.set(masterKey, { name: masterKey, liveName: rawDept, bg: 0, may: 0, ups: 0, key: 0, full: 0 });
         }
         const entry = deptMap.get(masterKey);
         if (!entry.liveName) entry.liveName = rawDept;
         entry.may += 1;
-        if (m.UPS && String(m.UPS).trim()) entry.ups += 1;
-        if (m.WinKey && String(m.WinKey).trim()) entry.key += 1;
+        const hasUps = Boolean(m.UPS && String(m.UPS).trim());
+        const hasKey = Boolean(m.WinKey && String(m.WinKey).trim());
+        if (hasUps) entry.ups += 1;
+        if (hasKey) entry.key += 1;
+        if (hasUps && hasKey) entry.full += 1;
       });
 
       const allEntries = Array.from(deptMap.values()).map(d => {
@@ -2687,12 +2691,12 @@
         let cat = 'zero'; // bg == 0
         let prio = 5;
         if (target > 0) {
-          if (missMay === 0 && missUps === 0 && missKey === 0) { cat = 'done'; prio = 4; }
+          if (d.full >= target) { cat = 'done'; prio = 4; }
           else if (d.may === 0) { cat = 'none'; prio = 1; }
           else if (missMay > 0) { cat = 'miss_may'; prio = 2; }
           else { cat = 'miss_uk'; prio = 3; }
         } else if (d.may > 0) {
-          cat = (d.ups >= d.may && d.key >= d.may) ? 'done' : 'miss_uk';
+          cat = (d.full >= d.may) ? 'done' : 'miss_uk';
           prio = cat === 'done' ? 4 : 3;
         }
         return { ...d, missMay, missUps, missKey, cat, prio };
@@ -2703,6 +2707,7 @@
       const sumMay = allEntries.reduce((s, d) => s + d.may, 0);
       const sumUps = allEntries.reduce((s, d) => s + d.ups, 0);
       const sumKey = allEntries.reduce((s, d) => s + d.key, 0);
+      const sumFull = allEntries.reduce((s, d) => s + d.full, 0);
       const sumMissMay = allEntries.reduce((s, d) => s + d.missMay, 0);
       const sumMissUps = allEntries.reduce((s, d) => s + d.missUps, 0);
       const sumMissKey = allEntries.reduce((s, d) => s + d.missKey, 0);
@@ -2766,9 +2771,9 @@
           <button type="button" class="dept-picker-item${allActive}" onclick="selectDeptFromPicker('')">
             <div>
               <div class="dept-picker-name">Hiển thị tất cả Khoa / Phòng</div>
-              <div class="dept-picker-meta">Bỏ lọc khoa — xem toàn bộ ${u5List.length} máy Ultra 5</div>
+              <div class="dept-picker-meta">Đã đủ TT máy, UPS & Key Win / ${sumBg} máy đã lắp</div>
             </div>
-            <span class="dept-picker-badge badge-zero">${u5List.length} máy</span>
+            <span class="dept-picker-badge badge-zero">${sumFull}/${sumBg}</span>
           </button>
         `;
       }
@@ -2786,8 +2791,8 @@
             stCls = 'st-done';
             stTxt = 'Hoàn thành';
           } else if (d.bg > 0) {
-            stCls = d.key === 0 ? 'st-none' : 'st-may';
-            stTxt = `${d.key}/${denom}`;
+            stCls = d.full === 0 ? 'st-none' : 'st-may';
+            stTxt = `${d.full}/${denom}`;
           }
           const clsMay = (d.bg > 0 && d.may >= d.bg) ? ' ok' : '';
           const clsUps = (d.bg > 0 && d.ups >= d.bg) ? ' ok' : '';
